@@ -451,6 +451,8 @@
       <div class="topbar-controls">
         <label style="font-size:12px; color:#e2e8f0;">Month:</label>
         <input id="monthInput" type="month" onchange="onMonthChange()" />
+        <span id="clockInfo" class="hidden" style="font-size:12px; color:#e2e8f0;"></span>
+        <button id="clockBtn" class="btn-outline-light hidden" onclick="toggleClock()">Clock In</button>
         <button class="btn-outline-light" onclick="refreshCurrentView()">Refresh</button>
         <button class="btn-outline-light" onclick="logout()">Sign Out</button>
       </div>
@@ -480,6 +482,7 @@
           <button id="tab-reports" class="tab-btn" onclick="switchTab('reports')">Reports</button>
           <button id="tab-leases" class="tab-btn" onclick="switchTab('leases')">Leases</button>
           <button id="tab-maintenance" class="tab-btn" onclick="switchTab('maintenance')">Maintenance</button>
+          <button id="tab-time" class="tab-btn" onclick="switchTab('time')">Time Clock</button>
           <button id="tab-tutorials" class="tab-btn" onclick="switchTab('tutorials')">Tutorials</button>
           <button id="tab-chat" class="tab-btn" onclick="switchTab('chat')">Team Chat<span id="chatStar" class="chat-star hidden" title="New messages"> &#9733;</span></button>
         </div>
@@ -895,6 +898,41 @@
           </div>
         </div>
 
+        <div id="pane-time" class="hidden">
+          <div class="section-head"><h2>Time Clock</h2></div>
+          <div class="panel">
+            <div id="myClockStatus" style="font-size:14px; margin-bottom:12px;">Loading...</div>
+            <div style="display:flex; gap:24px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+              <button id="myClockBtn" class="btn-primary" style="font-size:16px; padding:12px 28px; color:#fff;" onclick="toggleClock()">Clock In</button>
+              <div><div style="font-size:12px; color:var(--muted);">Today</div><div id="myTodayHrs" style="font-size:18px; font-weight:700;">0h 00m</div></div>
+              <div><div style="font-size:12px; color:var(--muted);">This week</div><div id="myWeekHrs" style="font-size:18px; font-weight:700;">0h 00m</div></div>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Signing out of the app does not clock you out. Remember to clock out when you finish.</div>
+            <div style="overflow-x:auto;"><table><thead><tr><th>Clocked in</th><th>Clocked out</th><th class="num">Hours</th><th></th></tr></thead><tbody id="myTimeBody"></tbody></table></div>
+          </div>
+          <div id="timeAdminPanel" class="hidden">
+            <div class="section-head"><h2>Employee hours and pay</h2>
+              <div style="display:flex; gap:8px;"><button class="btn-secondary" onclick="openTimeEntry('')">+ Add shift</button><button class="btn-secondary" onclick="downloadTimeCsv()">Download spreadsheet</button></div>
+            </div>
+            <div class="panel">
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                <button class="btn-secondary" onclick="setTimeRange('week')">This week</button>
+                <button class="btn-secondary" onclick="setTimeRange('lastweek')">Last week</button>
+                <button class="btn-secondary" onclick="setTimeRange('first')">1st to 15th</button>
+                <button class="btn-secondary" onclick="setTimeRange('second')">16th to end</button>
+                <button class="btn-secondary" onclick="setTimeRange('month')">This month</button>
+                <button class="btn-secondary" onclick="setTimeRange('lastmonth')">Last month</button>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+                <label style="font-size:12px;">From</label><input id="timeFrom" type="date" onchange="loadTimeReport()" />
+                <label style="font-size:12px;">To</label><input id="timeTo" type="date" onchange="loadTimeReport()" />
+              </div>
+              <div id="timeSummary"></div>
+            </div>
+            <div id="timeEmployees"></div>
+          </div>
+        </div>
+
         <div id="pane-chat" class="hidden">
           <div class="panel">
             <h3>Internal Team Chat</h3>
@@ -950,6 +988,23 @@
       <div class="field"><label>CompanyCam link</label><input id="photoInput" type="url" placeholder="https://app.companycam.com/projects/..." /></div>
       <div id="photoHelp" style="font-size:12px; color:var(--muted); margin-bottom:10px;"></div>
       <button class="btn-primary" onclick="savePhotoLink()">Save link</button>
+    </div>
+  </div>
+
+  <div id="timeEntryModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 id="teTitle">Edit shift</h3>
+        <button class="btn-secondary" onclick="closeModal('timeEntryModal')">Cancel</button>
+      </div>
+      <div class="field"><label>Employee</label><select id="teEmployee"></select></div>
+      <div class="field"><label>Clock in</label><input id="teIn" type="datetime-local" /></div>
+      <div class="field"><label>Clock out</label><input id="teOut" type="datetime-local" /></div>
+      <div class="field"><label>Note (optional, for example why it was changed)</label><input id="teNote" type="text" maxlength="200" /></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-primary" onclick="saveTimeEntryUi()">Save</button>
+        <button id="teDelete" class="btn-secondary" style="color:var(--danger);" onclick="deleteTimeEntryUi()">Delete</button>
+      </div>
     </div>
   </div>
 
@@ -1318,6 +1373,8 @@
     }
 
     function handleSessionExpired() {
+      myTime = null; if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } timeReport = null; timeRange = null;
+      ['clockBtn', 'clockInfo'].forEach(function(i) { var e = document.getElementById(i); if (e) e.classList.add('hidden'); });
       SESSION_TOKEN = '';
       currentUser = null;
       document.getElementById('appShell').classList.add('hidden');
@@ -1451,6 +1508,7 @@
               document.getElementById('adminView').classList.remove('hidden');
               renderAllAdmin();
               refreshCurrentView();
+              loadMyTime();
             }
           } catch (renderErr) {
             document.getElementById('appShell').classList.add('hidden');
@@ -1468,6 +1526,8 @@
 
     function logout() {
       if (SESSION_TOKEN) { try { serverRun().logout(); } catch (e) {} }
+      myTime = null; if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } timeReport = null; timeRange = null;
+      ['clockBtn', 'clockInfo'].forEach(function(i) { var e = document.getElementById(i); if (e) e.classList.add('hidden'); });
       SESSION_TOKEN = '';
       currentUser = null;
       document.getElementById('appShell').classList.add('hidden');
@@ -1717,13 +1777,14 @@
     function renderTutorialsTab() { tutRenderList(); }
 
     function switchTab(tabName) {
-      ['properties', 'building', 'directory', 'etransfer', 'reports', 'leases', 'maintenance', 'tutorials', 'chat'].forEach(function(t) {
+      ['properties', 'building', 'directory', 'etransfer', 'reports', 'leases', 'maintenance', 'time', 'tutorials', 'chat'].forEach(function(t) {
         document.getElementById('tab-' + t).classList.toggle('active', t === tabName);
         document.getElementById('pane-' + t).classList.toggle('hidden', t !== tabName);
       });
       if (tabName === 'building') renderBuildingInfoTab();
       if (tabName === 'directory') renderDirectoryTab();
       if (tabName === 'etransfer') loadETransfers();
+      if (tabName === 'time') loadTimeTab();
       if (tabName === 'chat') markChatRead();
       if (tabName === 'tutorials') renderTutorialsTab(); else tutStop();
       if (tabName === 'reports' || tabName === 'leases' || tabName === 'maintenance') loadOps();
@@ -3268,6 +3329,222 @@
       var s = String(v == null ? '' : v);
       if (/^[=+\-@]/.test(s)) s = "'" + s;
       return '"' + s.replace(/"/g, '""') + '"';
+    }
+
+    /* ---------- Time clock ---------- */
+    var myTime = null, myTimeAt = 0, clockTimer = null, timeReport = null, timeRange = null, timeEditId = '';
+
+    function pad2(n) { return ('0' + n).slice(-2); }
+    function isoDay(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+    function fmtHM(min) { min = Math.max(0, Math.round(min || 0)); return Math.floor(min / 60) + 'h ' + pad2(min % 60) + 'm'; }
+    var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function fmtStamp(s) {   // "2026-12-07 09:00:00" -> "Dec 7, 9:00 AM"
+      var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+      if (!m) return '';
+      var h = +m[4], ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+      return MON3[+m[2] - 1] + ' ' + (+m[3]) + ', ' + h + ':' + m[5] + ' ' + ap;
+    }
+    function fmtClockOnly(s) {
+      var m = String(s || '').match(/ (\d{2}):(\d{2})/);
+      if (!m) return '';
+      var h = +m[1], ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+      return h + ':' + m[2] + ' ' + ap;
+    }
+    function fmtDayLabel(d) {
+      var p = String(d).split('-'); if (p.length < 3) return d;
+      var dt = new Date(+p[0], +p[1] - 1, +p[2]);
+      return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getDay()] + ' ' + MON3[+p[1] - 1] + ' ' + (+p[2]);
+    }
+
+    function loadMyTime() {
+      if (!currentUser || currentUser.role === 'owner') return;
+      serverRun()
+        .withSuccessHandler(function(d) { setMyTime(d); })
+        .withFailureHandler(function() {})
+        .getMyTime();
+    }
+
+    function setMyTime(d) {
+      myTime = d; myTimeAt = Date.now();
+      renderClock();
+      if (clockTimer) clearInterval(clockTimer);
+      clockTimer = setInterval(renderClock, 30000);
+    }
+
+    function openMinutesNow() { return myTime && myTime.clockedIn ? myTime.openMinutes + (Date.now() - myTimeAt) / 60000 : 0; }
+
+    function renderClock() {
+      var btn = document.getElementById('clockBtn'), info = document.getElementById('clockInfo');
+      var show = currentUser && currentUser.role !== 'owner' && myTime;
+      if (btn) btn.classList.toggle('hidden', !show);
+      if (info) info.classList.toggle('hidden', !(show && myTime.clockedIn));
+      if (!show) return;
+      btn.textContent = myTime.clockedIn ? 'Clock Out' : 'Clock In';
+      btn.style.background = myTime.clockedIn ? '#b3261e' : '#1b7a3a';
+      btn.style.borderColor = btn.style.background;
+      if (myTime.clockedIn) info.textContent = 'Working ' + fmtHM(openMinutesNow());
+      var st = document.getElementById('myClockStatus');
+      if (st) {
+        var html = myTime.clockedIn
+          ? '<span class="pill pill-paid">Clocked in</span> since ' + escapeHtml(fmtStamp(myTime.since)) + ' &bull; ' + fmtHM(openMinutesNow()) + ' so far'
+          : '<span class="pill pill-unpaid">Clocked out</span>';
+        if (myTime.stale) html += '<div style="margin-top:8px; color:var(--danger); font-weight:600;">Your shift from ' + escapeHtml(fmtStamp(myTime.stale.clockIn)) + ' has no clock-out. Ask your administrator to fix it. Hours for it are not counted until then.</div>';
+        st.innerHTML = html;
+        var big = document.getElementById('myClockBtn');
+        big.textContent = myTime.clockedIn ? 'Clock Out' : 'Clock In';
+        big.style.background = myTime.clockedIn ? '#b3261e' : '#1b7a3a';
+        document.getElementById('myTodayHrs').textContent = fmtHM(myTime.todayMinutes + (myTime.clockedIn ? (Date.now() - myTimeAt) / 60000 : 0));
+        document.getElementById('myWeekHrs').textContent = fmtHM(myTime.weekMinutes + (myTime.clockedIn ? (Date.now() - myTimeAt) / 60000 : 0));
+      }
+    }
+
+    function toggleClock() {
+      if (!myTime) return loadMyTime();
+      var out = myTime.clockedIn;
+      if (out && !confirm('Clock out now? You have been working ' + fmtHM(openMinutesNow()) + '.')) return;
+      var b1 = document.getElementById('clockBtn'), b2 = document.getElementById('myClockBtn');
+      [b1, b2].forEach(function(b) { if (b) b.disabled = true; });
+      var done = function() { [b1, b2].forEach(function(b) { if (b) b.disabled = false; }); };
+      serverRun()
+        .withSuccessHandler(function(d) {
+          done(); setMyTime(d); renderMyTimeRecent();
+          showToast(out ? 'Clocked out. Thank you!' : 'Clocked in. Have a good shift!');
+          if (timeReport && currentUser.role === 'admin') loadTimeReport();
+        })
+        .withFailureHandler(function(err) {
+          done(); showToast((err && err.message) || 'Could not save. Check your connection and try again.'); loadMyTime();
+        })[out ? 'clockOut' : 'clockIn']();
+    }
+
+    function renderMyTimeRecent() {
+      var body = document.getElementById('myTimeBody');
+      if (!body) return;
+      var rows = (myTime && myTime.recent) || [];
+      body.innerHTML = rows.map(function(e) {
+        var pill = e.status === 'closed' ? '' : (e.status === 'open' ? '<span class="pill pill-paid">Working now</span>' : '<span class="pill pill-unpaid">Needs fixing</span>');
+        return '<tr><td>' + escapeHtml(fmtStamp(e.clockIn)) + '</td><td>' + (e.clockOut ? escapeHtml(fmtStamp(e.clockOut)) : '') + '</td><td class="num">' +
+          (e.status === 'fix' ? '' : fmtHM(e.minutes)) + '</td><td>' + pill + '</td></tr>';
+      }).join('') || '<tr><td colspan="4" style="color:var(--muted);">No shifts yet.</td></tr>';
+    }
+
+    function loadTimeTab() {
+      loadMyTime();
+      setTimeout(function() { renderClock(); renderMyTimeRecent(); }, 400);
+      var admin = currentUser && currentUser.role === 'admin';
+      document.getElementById('timeAdminPanel').classList.toggle('hidden', !admin);
+      if (admin) { if (!timeRange) setTimeRange('week'); else loadTimeReport(); }
+    }
+
+    function setTimeRange(kind) {
+      var now = new Date(), y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), from, to;
+      var dow = (now.getDay() + 6) % 7;
+      if (kind === 'week') { from = new Date(y, m, d - dow); to = new Date(y, m, d - dow + 6); }
+      else if (kind === 'lastweek') { from = new Date(y, m, d - dow - 7); to = new Date(y, m, d - dow - 1); }
+      else if (kind === 'first') { from = new Date(y, m, 1); to = new Date(y, m, 15); }
+      else if (kind === 'second') { from = new Date(y, m, 16); to = new Date(y, m + 1, 0); }
+      else if (kind === 'month') { from = new Date(y, m, 1); to = new Date(y, m + 1, 0); }
+      else { from = new Date(y, m - 1, 1); to = new Date(y, m, 0); }
+      document.getElementById('timeFrom').value = isoDay(from);
+      document.getElementById('timeTo').value = isoDay(to);
+      timeRange = kind;
+      loadTimeReport();
+    }
+
+    function loadTimeReport() {
+      var from = document.getElementById('timeFrom').value, to = document.getElementById('timeTo').value;
+      if (!from || !to) return;
+      timeRange = timeRange || 'custom';
+      serverRun()
+        .withSuccessHandler(function(r) { timeReport = r; renderTimeReport(); })
+        .withFailureHandler(function(err) { showToast('Could not load hours: ' + ((err && err.message) || '')); })
+        .getTimeReport(from, to);
+    }
+
+    function renderTimeReport() {
+      var r = timeReport; if (!r) return;
+      var sum = document.getElementById('timeSummary');
+      sum.innerHTML = '<div style="display:flex; gap:24px; flex-wrap:wrap;">' +
+        '<div><div style="font-size:12px; color:var(--muted);">Total hours</div><div style="font-size:20px; font-weight:700;">' + fmtHM(r.totalMinutes) + '</div></div>' +
+        '<div><div style="font-size:12px; color:var(--muted);">Total pay</div><div style="font-size:20px; font-weight:700;">' + fmtMoney(r.totalPay) + '</div></div></div>' +
+        (r.needsFixing ? '<div style="margin-top:10px; padding:8px 10px; background:#fdecea; color:var(--danger); border-radius:6px; font-weight:600;">' + r.needsFixing +
+          ' shift' + (r.needsFixing > 1 ? 's have' : ' has') + ' no clock-out. They are not paid until you set the end time (click Fix).</div>' : '');
+      document.getElementById('timeEmployees').innerHTML = r.employees.map(function(p) {
+        var rows = p.days.map(function(d) {
+          return d.entries.map(function(e, i) {
+            var pill = e.status === 'closed' ? '' : (e.status === 'open' ? '<span class="pill pill-paid">Working now</span>' : '<span class="pill pill-unpaid">Needs fixing</span>');
+            return '<tr' + (e.status === 'fix' ? ' style="background:#fdecea;"' : '') + '><td>' + (i === 0 ? escapeHtml(fmtDayLabel(d.date)) : '') + '</td><td>' + escapeHtml(fmtClockOnly(e.clockIn)) +
+              '</td><td>' + (e.clockOut ? escapeHtml(fmtClockOnly(e.clockOut)) : '') + '</td><td class="num">' + (e.status === 'closed' ? fmtHM(e.minutes) : '') + '</td><td>' + pill +
+              (e.edited ? ' <span style="font-size:11px; color:var(--muted);" title="Edited by ' + escapeHtml(e.editedBy) + '">edited</span>' : '') +
+              '</td><td>' + escapeHtml(e.note || '') + '</td><td><a class="tenant-link" onclick="openTimeEntry(\'' + escapeJs(e.id) + '\')">' + (e.status === 'fix' ? 'Fix' : 'Edit') + '</a></td></tr>';
+          }).join('');
+        }).join('') || '<tr><td colspan="7" style="color:var(--muted);">No shifts in this period.</td></tr>';
+        return '<details class="panel" ' + (p.needsFixing ? 'open' : '') + ' style="margin-bottom:10px;"><summary style="cursor:pointer; display:flex; gap:14px; align-items:center; flex-wrap:wrap;">' +
+          '<strong style="min-width:140px;">' + escapeHtml(p.name) + '</strong>' +
+          '<span>' + fmtHM(p.minutes) + '</span>' +
+          '<span style="font-weight:700;">' + (p.rate ? fmtMoney(p.pay) : '<span style="color:var(--muted); font-weight:400;">set rate</span>') + '</span>' +
+          (p.needsFixing ? '<span class="pill pill-unpaid">' + p.needsFixing + ' to fix</span>' : '') + '</summary>' +
+          '<div style="margin:10px 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><label style="font-size:12px;">Hourly rate $</label>' +
+          '<input type="number" step="0.01" min="0" value="' + (p.rate || '') + '" id="rate_' + escapeHtml(p.email) + '" style="width:90px;" />' +
+          '<button class="btn-secondary" onclick="saveRate(\'' + escapeJs(p.email) + '\')">Save rate</button></div>' +
+          '<div style="overflow-x:auto;"><table><thead><tr><th>Day</th><th>In</th><th>Out</th><th class="num">Hours</th><th></th><th>Note</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></details>';
+      }).join('') || '<div style="color:var(--muted);">No employees found.</div>';
+    }
+
+    function saveRate(email) {
+      var el = document.getElementById('rate_' + email);
+      serverRun()
+        .withSuccessHandler(function() { showToast('Rate saved.'); loadTimeReport(); })
+        .saveHourlyRate(email, el ? el.value : '');
+    }
+
+    function openTimeEntry(id) {
+      timeEditId = id || '';
+      var sel = document.getElementById('teEmployee'), entry = null, emp = '';
+      ((timeReport && timeReport.employees) || []).forEach(function(p) {
+        p.days.forEach(function(d) { d.entries.forEach(function(e) { if (e.id === id) { entry = e; emp = p.email; } }); });
+      });
+      sel.innerHTML = ((timeReport && timeReport.employees) || []).filter(function(p) { return p.active || p.email === emp; }).map(function(p) {
+        return '<option value="' + escapeHtml(p.email) + '">' + escapeHtml(p.name) + '</option>';
+      }).join('');
+      sel.value = emp || sel.value;
+      sel.disabled = !!entry;
+      document.getElementById('teTitle').textContent = entry ? (entry.status === 'fix' ? 'Fix missing clock-out' : 'Edit shift') : 'Add shift';
+      document.getElementById('teIn').value = entry ? entry.clockIn.slice(0, 16).replace(' ', 'T') : '';
+      document.getElementById('teOut').value = entry && entry.clockOut ? entry.clockOut.slice(0, 16).replace(' ', 'T') : '';
+      document.getElementById('teNote').value = entry ? (entry.note || '') : '';
+      document.getElementById('teDelete').style.display = entry ? '' : 'none';
+      document.getElementById('timeEntryModal').classList.remove('hidden');
+    }
+
+    function saveTimeEntryUi() {
+      var payload = { id: timeEditId, email: document.getElementById('teEmployee').value, clockIn: document.getElementById('teIn').value,
+        clockOut: document.getElementById('teOut').value, note: document.getElementById('teNote').value };
+      if (!payload.clockIn) return alert('Enter the clock-in date and time.');
+      if (!payload.clockOut && !confirm('No clock-out entered. This shift will stay open and unpaid. Save anyway?')) return;
+      serverRun()
+        .withSuccessHandler(function() { closeModal('timeEntryModal'); showToast('Saved.'); loadTimeReport(); loadMyTime(); })
+        .withFailureHandler(function(err) { alert((err && err.message) || 'Could not save.'); })
+        .saveTimeEntry(payload);
+    }
+
+    function deleteTimeEntryUi() {
+      if (!timeEditId || !confirm('Delete this shift? This is recorded in the change log.')) return;
+      serverRun()
+        .withSuccessHandler(function() { closeModal('timeEntryModal'); showToast('Deleted.'); loadTimeReport(); loadMyTime(); })
+        .deleteTimeEntry(timeEditId);
+    }
+
+    function downloadTimeCsv() {
+      var from = document.getElementById('timeFrom').value, to = document.getElementById('timeTo').value;
+      serverRun()
+        .withSuccessHandler(function(res) {
+          var blob = new Blob(['﻿' + res.csv], { type: 'text/csv;charset=utf-8' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = res.filename;
+          document.body.appendChild(a); a.click();
+          setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+        })
+        .exportTimeCsv(from, to);
     }
 
     function downloadCsv(name, rows) {
