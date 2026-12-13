@@ -2670,6 +2670,18 @@
     // "Paid in advance": you give the date the money was received and how many months that payment covered in
     // total, counting the month of that date. Months from the one on screen onward (or after the payment month,
     // if the payment was made this month or later) are marked. No money is recorded; income stays in the month received.
+    function advancePlan(viewMonth, paidOn, n, first) {   // which months to mark as paid in advance
+      var paidMonth = paidOn.slice(0, 7);
+      var last = nextMonthKey(first, n - 1);
+      // The month the money arrived is normal income. Marking starts at this month (if the payment is older) or the month after it.
+      var floor = paidMonth < viewMonth ? viewMonth : nextMonthKey(paidMonth, 1);
+      var start = first > floor ? first : floor;
+      if (last < start) return null;
+      var count = 1;
+      while (nextMonthKey(start, count) <= last) count++;
+      return { start: start, last: last, count: count };
+    }
+
     function promptAdvance(tenantId) {
       var month = document.getElementById('monthInput').value || getCurrentYearMonth();
       var paidOn = prompt('Date the payment was received (yyyy-mm-dd):', todayLocalIso());
@@ -2677,16 +2689,17 @@
       paidOn = String(paidOn).trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) { showToast('Use the format yyyy-mm-dd.'); return; }
       var paidMonth = paidOn.slice(0, 7);
-      var ans = prompt('How many months did this payment cover in total, counting ' + paidMonth + '?\n(For example, paid on ' + paidMonth + '-01 for 3 months covers ' + paidMonth + ', ' + nextMonthKey(paidMonth, 1) + ' and ' + nextMonthKey(paidMonth, 2) + '.)\nNo money is recorded. Covered months just show "Paid in advance" and get no reminders.', '3');
+      var ans = prompt('How many months of rent did this payment cover? (For example 5)');
       if (ans === null) return;
       var n = Math.floor(Number(ans));
       if (!(n >= 1 && n <= 24)) { showToast('Enter a number from 1 to 24.'); return; }
-      var lastCovered = nextMonthKey(paidMonth, n - 1);
-      // The payment month itself is normal income when it is this month or later; earlier months are before the books start.
-      var start = paidMonth < month ? month : nextMonthKey(paidMonth, 1);
-      if (lastCovered < start) { showToast('That payment only covers months before ' + start + ', so nothing needs marking.'); return; }
-      var count = 1;
-      while (nextMonthKey(start, count) <= lastCovered) count++;
+      var first = prompt('Which month was the FIRST month covered? (yyyy-mm)\nPress OK if it starts in the month it was paid. If it was paid in ' + paidMonth + ' for ' + nextMonthKey(paidMonth, 1) + ' onward, type ' + nextMonthKey(paidMonth, 1) + '.', paidMonth);
+      if (first === null) return;
+      first = String(first).trim();
+      if (!/^\d{4}-\d{2}$/.test(first)) { showToast('Use the format yyyy-mm.'); return; }
+      var plan = advancePlan(month, paidOn, n, first);
+      if (!plan) { showToast('Those months are already past, so nothing needs marking.'); return; }
+      var start = plan.start, count = plan.count, lastCovered = plan.last;
       serverRun().withSuccessHandler(function(d) {
         if (d) adminData = d;
         renderAllAdmin();
