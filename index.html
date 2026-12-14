@@ -2071,7 +2071,7 @@
             '</label>' +
           '</td>' +
           '<td><strong>' + fmtMoney(combinedRent) + '</strong></td>' +
-          '<td>' + (t.upcoming ? '<span class="pill pill-doc">Moves in ' + escapeHtml(t.moveInDate) + '</span>' : '') + '<span class="pill ' + (t.paid ? 'pill-paid' : 'pill-unpaid') + '"' + (t.upcoming ? ' style="display:none;"' : '') + '>' + (t.prepaid ? 'Paid in advance' + (t.prepaidOn ? ' (' + t.prepaidOn + ')' : '') : (t.paid ? 'Paid' : 'Unpaid')) + '</span></td>' +
+          '<td>' + (t.upcoming ? '<span class="pill pill-doc">Moves in ' + escapeHtml(t.moveInDate) + '</span>' : '') + '<span class="pill ' + (t.paid ? 'pill-paid' : 'pill-unpaid') + '"' + (t.upcoming ? ' style="display:none;"' : '') + '>' + (t.prepaid ? (t.lastMonthRent ? "Last month's rent" : 'Paid in advance') + (t.prepaidOn ? ' (' + t.prepaidOn + ')' : '') : (t.paid ? 'Paid' : 'Unpaid')) + '</span></td>' +
           '<td>' + fmtMoney(t.paidAmount) + ' / Bal ' + fmtMoney(t.balance) + paidDatesNote(t) +
             (Number(t.carriedIn || 0) > 0
               ? '<div style="color:var(--danger); font-weight:700; margin-top:3px;">+ ' + fmtMoney(t.carriedIn) + ' carried over</div>' +
@@ -2682,8 +2682,27 @@
       return { start: start, last: last, count: count };
     }
 
+    function promptLastMonthRent(tenantId, month) {
+      var t = ((adminData && adminData.tenants) || []).filter(function(x) { return x.id === tenantId; })[0];
+      var def = (t && /^\d{4}-\d{2}-\d{2}/.test(t.moveInDate || '')) ? t.moveInDate.slice(0, 10) : '';
+      var paidOn = prompt('Date the last month\'s rent was received (yyyy-mm-dd), usually the move-in date:', def);
+      if (paidOn === null) return;
+      paidOn = String(paidOn).trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(paidOn)) { showToast('Use the format yyyy-mm-dd.'); return; }
+      if (!confirm('Mark ' + month + ' as paid by last month\'s rent (received ' + paidOn + ')? No new income is counted this month; the statement will say "Last Month\'s Rent".')) return;
+      serverRun().withSuccessHandler(function(d) {
+        if (d) adminData = d;
+        renderAllAdmin();
+        showToast("Marked " + month + " as last month's rent.");
+      }).withFailureHandler(function(err) { alert((err && err.message) || err); })
+        .setPaidInAdvance(tenantId, month, 1, month, paidOn, 'lastmonth');
+    }
+
     function promptAdvance(tenantId) {
       var month = document.getElementById('monthInput').value || getCurrentYearMonth();
+      var kind = prompt('What was paid?\nPress OK for rent paid in advance for upcoming months.\nType L if this month is covered by the tenant\'s LAST MONTH\'S RENT (paid when they moved in).', '');
+      if (kind === null) return;
+      if (/^\s*l/i.test(String(kind))) return promptLastMonthRent(tenantId, month);
       var paidOn = prompt('Date the payment was received (yyyy-mm-dd):', todayLocalIso());
       if (paidOn === null) return;
       paidOn = String(paidOn).trim();
@@ -3375,7 +3394,7 @@
     }
     function paidDatesNote(t) {   // small grey line under the balance: when the money arrived
       var txt = '';
-      if (t.prepaid) txt = 'Paid in advance' + (t.prepaidOn ? ' on ' + shortDay(t.prepaidOn) : '');
+      if (t.prepaid) txt = (t.lastMonthRent ? "Last month's rent paid" : 'Paid in advance') + (t.prepaidOn ? ' on ' + shortDay(t.prepaidOn) : '');
       else if (t.paidDates && t.paidDates.length) {
         var seen = {}, days = [];
         t.paidDates.forEach(function(d) { if (!seen[d]) { seen[d] = 1; days.push(shortDay(d)); } });
