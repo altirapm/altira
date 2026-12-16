@@ -3470,7 +3470,7 @@
         '<div style="padding:18px; color:var(--muted);">Rendering statement preview for <strong>' + escapeHtml(bldg) + '</strong> (' + escapeHtml(month) + ')...</div>';
       document.getElementById('previewModal').classList.remove('hidden');
 
-      stmtNoteCtx = { month: month, bldg: bldg, notes: [], targets: [] };
+      stmtNoteCtx = { month: month, bldg: bldg, notes: [], targets: [], editId: '' };
       serverRun().withSuccessHandler(function(res) { showStatementPreview(res); }).getStatementPreviewHtml(month, bldg);
     }
 
@@ -3498,18 +3498,39 @@
     function renderStmtNotesPanel() {
       var p = document.getElementById('stmtNotesPanel');
       if (!p) return;
-      var list = stmtNoteCtx.notes.map(function(n) {
-        return '<div style="display:flex; gap:8px; align-items:flex-start; padding:5px 0; border-bottom:1px solid var(--border, #e2e8f0);">' +
-          '<div style="min-width:22px; font-weight:700; color:#b08a4e;">' + (n.num ? n.num : '&bull;') + '</div>' +
-          '<div style="flex:1; font-size:13px;">' + (n.key === 'g' ? '' : '<b>' + escapeHtml(n.label) + ':</b> ') + escapeHtml(n.text) + '</div>' +
-          '<button type="button" class="btn-secondary" style="padding:2px 8px; font-size:12px;" onclick="removeStmtNote(\'' + escapeJs(n.id) + '\')">Remove</button></div>';
-      }).join('');
       var groups = {}, order = [];
       stmtNoteCtx.targets.forEach(function(t) { if (!groups[t.group]) { groups[t.group] = []; order.push(t.group); } groups[t.group].push(t); });
-      var opts = order.map(function(g) {
-        return '<optgroup label="' + escapeAttr(g) + '">' + groups[g].map(function(t) {
-          return '<option value="' + escapeAttr(t.key) + '">' + escapeHtml(t.label) + '</option>';
-        }).join('') + '</optgroup>';
+      var optsFor = function(selKey, extraNote) {
+        var o = order.map(function(g) {
+          return '<optgroup label="' + escapeAttr(g) + '">' + groups[g].map(function(t) {
+            return '<option value="' + escapeAttr(t.key) + '"' + (t.key === selKey ? ' selected' : '') + '>' + escapeHtml(t.label) + '</option>';
+          }).join('') + '</optgroup>';
+        }).join('');
+        // The line a note points at may have left the statement (an expense edited, a tenant moved): keep it selectable.
+        if (extraNote && !stmtNoteCtx.targets.some(function(t) { return t.key === selKey; })) {
+          o = '<option value="' + escapeAttr(selKey) + '" selected>' + escapeHtml(extraNote.label || 'Line no longer on the statement') + ' (kept)</option>' + o;
+        }
+        return o;
+      };
+      var opts = optsFor('g');
+      var list = stmtNoteCtx.notes.map(function(n) {
+        var num = '<div style="min-width:22px; font-weight:700; color:#b08a4e;">' + (n.num ? n.num : '&bull;') + '</div>';
+        var border = 'border-bottom:1px solid var(--border, #e2e8f0);';
+        if (stmtNoteCtx.editId === n.id) {
+          return '<div style="display:flex; gap:8px; align-items:flex-start; padding:8px 0; ' + border + '">' + num +
+            '<div style="flex:1; display:flex; flex-wrap:wrap; gap:8px;">' +
+              '<select id="stmtEditRef" style="flex:1; min-width:220px; max-width:420px;">' + optsFor(n.key, n) + '</select>' +
+              '<textarea id="stmtEditText" rows="2" maxlength="600" style="flex:2; min-width:240px;">' + escapeHtml(n.text) + '</textarea>' +
+            '</div>' +
+            '<div style="display:flex; flex-direction:column; gap:4px;">' +
+              '<button type="button" class="btn-primary" id="stmtEditSave" style="padding:3px 10px; font-size:12px;" onclick="saveStmtNoteEdit(\'' + escapeJs(n.id) + '\')">Save</button>' +
+              '<button type="button" class="btn-secondary" style="padding:3px 10px; font-size:12px;" onclick="editStmtNote(\'\')">Cancel</button>' +
+            '</div></div>';
+        }
+        return '<div style="display:flex; gap:8px; align-items:flex-start; padding:5px 0; ' + border + '">' + num +
+          '<div style="flex:1; font-size:13px;">' + (n.key === 'g' ? '' : '<b>' + escapeHtml(n.label) + ':</b> ') + escapeHtml(n.text) + '</div>' +
+          '<button type="button" class="btn-secondary" style="padding:2px 8px; font-size:12px;" onclick="editStmtNote(\'' + escapeJs(n.id) + '\')">Edit</button>' +
+          '<button type="button" class="btn-secondary" style="padding:2px 8px; font-size:12px;" onclick="removeStmtNote(\'' + escapeJs(n.id) + '\')">Remove</button></div>';
       }).join('');
       p.innerHTML =
         '<div style="font-weight:700; margin-bottom:2px;">Notes for the owner</div>' +
@@ -3533,6 +3554,26 @@
         .withSuccessHandler(function(res) { showStatementPreview(res); showToast('Note added.'); })
         .withFailureHandler(function(err) { btn.disabled = false; btn.textContent = 'Add note'; showToast((err && err.message) || 'Could not save the note.'); })
         .saveStatementNote(stmtNoteCtx.month, stmtNoteCtx.bldg, ref, text);
+    }
+
+    function editStmtNote(id) {
+      stmtNoteCtx.editId = id || '';
+      renderStmtNotesPanel();
+      var ta = document.getElementById('stmtEditText');
+      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    }
+
+    function saveStmtNoteEdit(id) {
+      var ref = document.getElementById('stmtEditRef').value;
+      var ta = document.getElementById('stmtEditText');
+      var text = (ta.value || '').trim();
+      if (!text) { showToast('Type the note first.'); ta.focus(); return; }
+      var btn = document.getElementById('stmtEditSave');
+      btn.disabled = true; btn.textContent = 'Saving...';
+      serverRun()
+        .withSuccessHandler(function(res) { stmtNoteCtx.editId = ''; showStatementPreview(res); showToast('Note updated.'); })
+        .withFailureHandler(function(err) { btn.disabled = false; btn.textContent = 'Save'; showToast((err && err.message) || 'Could not save the note.'); })
+        .updateStatementNote(stmtNoteCtx.month, stmtNoteCtx.bldg, id, ref, text);
     }
 
     function removeStmtNote(id) {
