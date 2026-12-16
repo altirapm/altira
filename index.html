@@ -162,7 +162,7 @@
       border-top: none;
       border-radius: 0 0 8px 8px;
       box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16);
-      max-height: 280px;
+      max-height: min(70vh, 560px);
       overflow-y: auto;
       z-index: 30;
     }
@@ -176,6 +176,8 @@
       font-size: 12px;
     }
     .search-result-item:hover { background: #fbf5e0; }
+    .search-group { padding: 6px 12px 4px; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: #f8fafc; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; }
+    .search-more { padding: 5px 12px; font-size: 11px; color: var(--muted); border-bottom: 1px solid #e2e8f0; }
 
     button {
       cursor: pointer;
@@ -266,6 +268,93 @@
     .unit-card-sub { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
     .unit-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
+    /* easier scanning on every screen: highlight the row under the mouse, aligned digits */
+    tbody tr:hover td { background: #f1f5f9; }
+    td, th, .kpi-val { font-variant-numeric: tabular-nums; }
+    /* computers and other wide screens: use the room */
+    @media (min-width: 1500px) {
+      .container, .quick-search-inner { max-width: 1680px; }
+      .prop-layout { grid-template-columns: 290px minmax(0, 1fr); gap: 20px; }
+      .units-grid { grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); }
+      table { font-size: 13px; }
+      th, td { padding: 8px 10px; }
+      .attn-row, .attn-ok { font-size: 14px; }
+      #tenantProfileModal .modal-card { max-width: 1180px !important; }
+    }
+    @media (min-width: 1100px) and (max-width: 1499px) {
+      .container, .quick-search-inner { max-width: 1400px; }
+    }
+    /* ---- dark mode ---- */
+    html[data-theme="dark"] { color-scheme: dark; --bg: #0b1220; --card: #131d33; --text: #e5eaf3; --muted: #9aa9c2; --border: #2a3956; --danger: #f87171; --green-text: #86efac; --green-soft: #16361f; }
+    html[data-theme="dark"] .kpi-val, html[data-theme="dark"] .section-head h2, html[data-theme="dark"] .prop-item-name,
+    html[data-theme="dark"] .unit-card-title, html[data-theme="dark"] .panel h3, html[data-theme="dark"] .tenant-link,
+    html[data-theme="dark"] .modal-head h3, html[data-theme="dark"] .login-card h1, html[data-theme="dark"] .tab-btn { color: #dbe6ff; }
+    html[data-theme="dark"] .tab-btn { background: var(--card); }
+    html[data-theme="dark"] .tab-btn.active { background: var(--navy); color: #fff; }
+    html[data-theme="dark"] .tenant-link:hover { color: var(--gold); }
+    html[data-theme="dark"] .field label { color: #c3cee3; }
+    html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea,
+    html[data-theme="dark"] .field input, html[data-theme="dark"] .field select, html[data-theme="dark"] .field textarea { background: #0e1729; color: var(--text); border-color: var(--border); }
+    html[data-theme="dark"] .topbar input[type="month"] { background: #0e1729; color: #e5eaf3; border-color: #3a4b6e; }
+    html[data-theme="dark"] .quick-search-bar { background: var(--card); }
+    html[data-theme="dark"] .quick-search-input, html[data-theme="dark"] .quick-search-input:focus { background: #0e1729; color: var(--text); }
+    html[data-theme="dark"] .search-results-dropdown { background: var(--card); }
+    html[data-theme="dark"] .search-result-item, html[data-theme="dark"] .search-more { border-bottom-color: #24324f; }
+    html[data-theme="dark"] .search-result-item:hover { background: #1d2a46; }
+    html[data-theme="dark"] .search-group { background: #0e1729; border-bottom-color: #24324f; }
+    html[data-theme="dark"] .btn-secondary { background: #243453; color: #e5eaf3; }
+    html[data-theme="dark"] .btn-danger { background: #4a1f24; color: #fca5a5; }
+    html[data-theme="dark"] .btn-green { background: #16361f; color: #86efac; border-color: #1f5a33; }
+    html[data-theme="dark"] .unit-card { background: var(--card); }
+    html[data-theme="dark"] .unit-card:hover { border-color: #5b6f96; }
+    html[data-theme="dark"] .unit-card.active-unit { background: #1a2a4a; border-color: var(--gold); }
+    html[data-theme="dark"] .prop-item:hover { background: #1b2944; }
+    html[data-theme="dark"] .prop-item.selected { background: #2a2410; }
+    html[data-theme="dark"] .prop-header-stats div { background: #0e1729; border-color: var(--border); }
+    html[data-theme="dark"] th, html[data-theme="dark"] td { border-bottom-color: #24324f; }
+    html[data-theme="dark"] th, html[data-theme="dark"] tfoot td { background: #0e1729; color: #c3cee3; }
+    html[data-theme="dark"] tbody tr:hover td { background: #1a2742; }
+    html[data-theme="dark"] .pill-unpaid { background: #4a1f24; color: #fca5a5; }
+    html[data-theme="dark"] .pill-doc { background: #27315e; color: #c7d2fe; }
+    html[data-theme="dark"] .parking-toggle { background: #0e1729; }
+    html[data-theme="dark"] .parking-toggle.active { background: #2a2410; color: #f6d77a; }
+    html[data-theme="dark"] .chat-box { background: #0e1729; border-color: var(--border); }
+    html[data-theme="dark"] .chat-msg { background: var(--card); border-color: var(--border); }
+    html[data-theme="dark"] .modal-card { background: var(--card); color: var(--text); }
+    html[data-theme="dark"] .attn-list div.n4-box { background: #3a2a14; border-color: #8a5a1f; color: #f3e3c8; }
+    html[data-theme="dark"] .attn-row { border-top-color: #24324f; }
+    html[data-theme="dark"] .attn-list div { border-top-color: #2a3956; }
+    html[data-theme="dark"] .legal-note { border-top-color: #24324f; }
+    html[data-theme="dark"] #biAssignedOwnersBox { background: #0e1729 !important; border-color: var(--border) !important; }
+    html[data-theme="dark"] a { color: #9ec1ff; }
+    /* the tutorial pictures imitate the app, so they stay light */
+    html[data-theme="dark"] .tt-stage { --card: #fff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --danger: #b91c1c; --green-text: #1b5e20; --green-soft: #d9ead3; color: #0f172a; }
+    html[data-theme="dark"] .tt-item { background: var(--card); color: #dbe6ff; }
+    html[data-theme="dark"] .tt-item.active { background: var(--navy); color: #fff; }
+    html[data-theme="dark"] .tt-stage a, html[data-theme="dark"] .tt-stage .tenant-link { color: var(--navy); }
+    /* guided tour */
+    #tourBlock { position: fixed; inset: 0; z-index: 100000; display: none; }
+    #tourDim { position: fixed; inset: 0; z-index: 100000; background: rgba(8, 15, 30, .68); display: none; pointer-events: none; }
+    #tourSpot { position: fixed; z-index: 100001; border: 2px solid var(--gold); border-radius: 8px; box-shadow: 0 0 0 9999px rgba(8, 15, 30, .68); pointer-events: none; display: none; transition: all .2s ease; }
+    #tourCard { position: fixed; z-index: 100002; width: 340px; max-width: calc(100vw - 24px); background: var(--card); color: var(--text); border: 1px solid var(--border); border-top: 4px solid var(--gold); border-radius: 10px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(0, 0, 0, .4); display: none; }
+    #tourCard h4 { margin: 4px 0 6px; font-size: 15px; color: var(--navy); }
+    html[data-theme="dark"] #tourCard h4 { color: #dbe6ff; }
+    #tourCard p { margin: 0 0 12px; font-size: 13px; line-height: 1.45; }
+    #tourCard .tour-count { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    #tourCard .tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    /* needs-attention box */
+    .attn { border-left: 4px solid var(--gold, #c9a227); }
+    .attn h3 { margin: 0 0 8px; font-size: 14px; }
+    .attn-row { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-top: 1px solid #eef2f7; font-size: 13px; }
+    .attn-row:first-of-type { border-top: 0; }
+    .attn-n { font-weight: 800; min-width: 28px; text-align: right; color: var(--danger); }
+    .attn-ok { color: var(--green-text); font-size: 13px; }
+    .attn details summary { cursor: pointer; list-style: none; }
+    .attn details summary::-webkit-details-marker { display: none; }
+    .attn-list { margin: 6px 0 2px 38px; font-size: 12px; }
+    .attn-list div { display: flex; gap: 12px; padding: 3px 0; border-top: 1px dashed #e2e8f0; }
+    .attn-list .grow { flex: 1; min-width: 0; }
+    .attn-list div.n4-box { display: block; background: #fff7ed; border: 1px solid #fdba74; border-radius: 6px; padding: 8px 12px; margin: 4px 0 6px; line-height: 1.5; }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
     .panel h3 { margin: 0 0 12px; font-size: 14px; color: var(--navy); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
@@ -359,6 +448,7 @@
     button.btn-busy { cursor: wait !important; opacity: .75; position: relative; }
     button.btn-busy::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: netspin .7s linear infinite; }
     @keyframes netspin { to { transform: rotate(360deg); } }
+    .toast .toast-undo { margin-left: 14px; color: #f6d77a; text-decoration: underline; cursor: pointer; }
     .toast {
       position: fixed;
       bottom: 18px;
@@ -405,6 +495,7 @@
     .tt-progress div { height: 4px; background: var(--gold); border-radius: 2px; width: 0; transition: width 0.4s; }
     .tt-cap { margin-top: 10px; padding: 10px 12px; background: #fff; border-left: 4px solid var(--gold); border-radius: 4px; font-size: 14px; color: #1e293b; min-height: 44px; }
   </style>
+  <script>try { if (localStorage.getItem('altiraTheme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}</script>
 </head>
 <body>
 
@@ -462,6 +553,7 @@
         <input id="monthInput" type="month" onchange="onMonthChange()" />
         <span id="clockInfo" class="hidden" style="font-size:12px; color:#e2e8f0;"></span>
         <button id="clockBtn" class="btn-outline-light hidden" onclick="toggleClock()">Clock In</button>
+        <button id="themeBtn" class="btn-outline-light" onclick="toggleTheme()" title="Switch between light and dark">Dark mode</button>
         <button class="btn-outline-light" onclick="refreshCurrentView()">Refresh</button>
         <button class="btn-outline-light" onclick="logout()">Sign Out</button>
       </div>
@@ -473,7 +565,7 @@
           id="topTenantSearch"
           type="text"
           class="quick-search-input"
-          placeholder="Quick search tenant by name, unit, or property..."
+          placeholder="Search tenants, units, payments, expenses, e-Transfers, contacts..."
           oninput="handleTopTenantSearch()"
           onfocus="handleTopTenantSearch()"
         />
@@ -500,6 +592,7 @@
         <div id="kpiRow" class="kpi-grid"></div>
 
         <div id="pane-properties">
+          <div id="attnBox" class="panel attn hidden"></div>
           <div class="section-head">
             <h2>Properties</h2>
             <button class="btn-secondary" onclick="openAddPropertyModal()">+ Add Property / Unit</button>
@@ -625,6 +718,16 @@
             <div class="field">
               <label>Year Built</label>
               <input id="biYearBuilt" type="text" />
+            </div>
+            <div class="field">
+              <label>Rent e-Transfer email for this property</label>
+              <input id="biRentEmail" type="email" placeholder="e.g. secord@altira.ca" />
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">Tenants here send their rent to this address. It is put in the automatic reminder emails. Leave empty to use the general payment instructions.</div>
+            </div>
+            <div class="field">
+              <label>Statement due day of the month</label>
+              <input id="biDueDay" type="number" min="1" max="31" step="1" placeholder="e.g. 28" style="max-width:140px;" />
+              <div style="font-size:11px; color:var(--muted); margin-top:4px;">This month's statement is due on this day each month. The Needs attention box reminds you 2 days before and keeps reminding you until the statement is published. Leave empty for no reminder.</div>
             </div>
             <div class="field">
               <label>Electrician (Contractor Database)</label>
@@ -888,6 +991,7 @@
 
         <div id="pane-tutorials" class="hidden">
           <div class="section-head"><h2>Tutorials</h2></div>
+          <div style="font-size:13px; margin-bottom:10px; color:var(--muted);">New here? <a class="tenant-link" onclick="startTour()">Take the one-minute guided tour</a> of the main screen.</div>
           <div class="tt-layout">
             <div class="panel tt-listpanel"><h3>Pick a tutorial</h3><div id="tutList"></div></div>
             <div class="panel" style="min-width:0;">
@@ -1321,6 +1425,10 @@
     </div>
   </div>
 
+  <div id="tourBlock"></div>
+  <div id="tourDim"></div>
+  <div id="tourSpot"></div>
+  <div id="tourCard" role="dialog" aria-live="polite"></div>
   <div id="netBar"></div>
   <div id="netPill">Working... the server can take a few seconds</div>
   <div id="toast" class="toast hidden"></div>
@@ -1428,13 +1536,26 @@
             var onFail = function(err) {
               var msg = (err && err.message) ? String(err.message) : String(err || '');
               if (msg.indexOf('SESSION_EXPIRED') !== -1) { handleSessionExpired(); return; }
-              if (fail) fail(err);
-              else showToast('Error: ' + msg.replace(/^(Error|Exception):\s*/, ''));
+              var nice = friendlyMessage(msg);
+              if (fail) fail(new Error(nice));
+              else showToast(nice);
             };
             return callServer(prop, args, ok, onFail);
           };
         }
       });
+    }
+
+    // Google and the network give technical error text; turn the common ones into plain words.
+    function friendlyMessage(raw) {
+      var m = String(raw || '').replace(/^(Error|Exception):\s*/i, '').trim();
+      if (/Failed to fetch|NetworkError|Load failed|Could not reach the server|network error/i.test(m)) return 'Could not reach the server. Check your internet connection and try again.';
+      if (/Could not obtain lock|waitLock|Lock timeout|another process|too many simultaneous/i.test(m)) return 'Someone else is saving at the same moment. Wait a few seconds and try again.';
+      if (/Service invoked too many times|Quota|rate limit|too many requests/i.test(m)) return 'Google is limiting how often the app can run right now. Wait a minute and try again.';
+      if (/Exceeded maximum execution time|timed out|timeout/i.test(m)) return 'That took too long. Wait a moment and try again. If it keeps happening, tell your administrator.';
+      if (/is not a function|Unknown request|Script function not found|has no method/i.test(m)) return OUTDATED_MSG;
+      if (/Authorization is required|requires authorization/i.test(m)) return 'Google needs your permission for this step. Open the script editor, run the function once and approve the access.';
+      return m || 'Something went wrong. Please try again.';
     }
 
     function handleSessionExpired() {
@@ -1467,12 +1588,141 @@
       return Math.round(n * 10000) / 100;
     }
 
-    function showToast(msg) {
+    // showToast(message) or showToast(message, undoFunction): with a function, an "Undo" link stays for 10 seconds.
+    // ---- guided tour: shown once per person on this browser, and any time from the Tutorials tab ----
+    var TOUR_STEPS = [
+      { sel: '', title: 'Welcome to Altira Property Manage', text: 'This one-minute tour shows you where everything is. You can skip it at any time and replay it later from the Tutorials tab.' },
+      { sel: '#monthInput', title: 'Pick the month', text: 'Everything on screen is for the month shown here. Change it to look at a past month, or to record something for another month.' },
+      { sel: '.nav-tabs', title: 'Your main areas', text: 'Properties & Units is where most daily work happens. e-Transfers lists deposits to review, Reports shows overdue rent, Parking lists who has a spot, and Time Clock tracks hours.' },
+      { sel: '#attnBox', title: 'Needs attention', text: 'This box lists what is waiting for you, such as e-Transfers to review and tenants who owe rent. Click a line to go straight there.' },
+      { sel: '#topTenantSearch', title: 'Search anything', text: 'Type a name, unit, amount, plate or email. Results are grouped by type, and clicking one opens the right screen.' },
+      { sel: '#buildingsGrid', title: 'Your properties', text: 'Click a property to see its units. A red amount means someone there owes rent.' },
+      { sel: '#unitsGrid', title: 'Units and tenants', text: 'Each card is a unit. Click one to see its tenants below, where you can record payments and open a tenant\'s profile.' },
+      { sel: '#clockBtn', title: 'Clock in and out', text: 'Press this when you start work and again when you finish. Your hours are used for pay, so please do not forget to clock out.' },
+      { sel: '#themeBtn', title: 'Dark mode', text: 'Prefer a darker screen at night? Switch it here. The app remembers your choice.' },
+      { sel: '#tab-tutorials', title: 'Need help later?', text: 'Tutorials has short step-by-step lessons for the common jobs, and you can replay this tour from there too.' }
+    ];
+    var tourSteps = [], tourI = 0, tourChecked = false;
+
+    function tourKey() { return 'altiraTourDone:' + String((currentUser && currentUser.email) || 'user').toLowerCase(); }
+    function tourSeen() { try { return !!localStorage.getItem(tourKey()); } catch (e) { return true; } }   // if the browser cannot remember, do not nag
+    function tourMarkSeen() { try { localStorage.setItem(tourKey(), '1'); } catch (e) {} }
+    function tourVisible(sel) { var el = sel ? document.querySelector(sel) : null; return !!(el && el.getBoundingClientRect().width > 0); }
+
+    function maybeStartTour() {
+      if (tourChecked || !currentUser || currentUser.role === 'owner') return;
+      tourChecked = true;
+      if (tourSeen()) return;
+      setTimeout(function() { if (currentUser && !document.querySelector('.modal-backdrop:not(.hidden)')) startTour(); }, 900);
+    }
+
+    function startTour() {
+      if (!currentUser || currentUser.role === 'owner') return;
+      switchTab('properties');
+      closeSearch();
+      tourSteps = TOUR_STEPS.filter(function(s) { return !s.sel || tourVisible(s.sel); });
+      tourI = 0;
+      document.getElementById('tourBlock').style.display = 'block';
+      document.addEventListener('keydown', tourKeys, true);
+      window.addEventListener('resize', showTourStep);
+      showTourStep();
+    }
+
+    function endTour() {
+      tourMarkSeen();
+      ['tourBlock', 'tourDim', 'tourSpot', 'tourCard'].forEach(function(id) { document.getElementById(id).style.display = 'none'; });
+      document.removeEventListener('keydown', tourKeys, true);
+      window.removeEventListener('resize', showTourStep);
+      window.scrollTo(0, 0);
+    }
+
+    function tourStep(d) {
+      var n = tourI + d;
+      if (n < 0) return;
+      if (n >= tourSteps.length) { endTour(); return; }
+      tourI = n;
+      showTourStep();
+    }
+
+    function tourKeys(e) {
+      if (e.key === 'Escape') { e.preventDefault(); endTour(); }
+      else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); tourStep(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); tourStep(-1); }
+    }
+
+    function showTourStep() {
+      var s = tourSteps[tourI];
+      if (!s) return;
+      var card = document.getElementById('tourCard'), spot = document.getElementById('tourSpot'), dim = document.getElementById('tourDim');
+      var last = tourI === tourSteps.length - 1;
+      card.innerHTML = '<div class="tour-count">Step ' + (tourI + 1) + ' of ' + tourSteps.length + '</div>' +
+        '<h4>' + escapeHtml(s.title) + '</h4><p>' + escapeHtml(s.text) + '</p>' +
+        '<div class="tour-actions"><a class="tenant-link" style="font-size:12px;" onclick="endTour()">' + (last ? '' : 'Skip tour') + '</a>' +
+        '<span>' + (tourI > 0 ? '<button type="button" class="btn-secondary" onclick="tourStep(-1)">Back</button> ' : '') +
+        '<button type="button" class="btn-primary" onclick="tourStep(1)">' + (last ? 'Done' : 'Next') + '</button></span></div>';
+      card.style.display = 'block';
+      var el = s.sel ? document.querySelector(s.sel) : null;
+      if (!el) {
+        spot.style.display = 'none'; dim.style.display = 'block';
+        card.style.left = Math.max(12, (window.innerWidth - card.offsetWidth) / 2) + 'px';
+        card.style.top = Math.max(12, (window.innerHeight - card.offsetHeight) / 3) + 'px';
+        return;
+      }
+      dim.style.display = 'none';
+      el.scrollIntoView({ block: 'center', inline: 'nearest' });
+      var r = el.getBoundingClientRect(), pad = 6;
+      spot.style.display = 'block';
+      spot.style.left = (r.left - pad) + 'px'; spot.style.top = (r.top - pad) + 'px';
+      spot.style.width = (r.width + pad * 2) + 'px'; spot.style.height = (r.height + pad * 2) + 'px';
+      var ch = card.offsetHeight, cw = card.offsetWidth;
+      var top = (r.bottom + 14 + ch < window.innerHeight) ? r.bottom + 14 : Math.max(12, r.top - ch - 14);
+      if (top + ch > window.innerHeight - 8) top = Math.max(12, window.innerHeight - ch - 12);   // tall target: card over its lower part
+      var left = Math.min(Math.max(12, r.left), window.innerWidth - cw - 12);
+      card.style.left = left + 'px'; card.style.top = top + 'px';
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+      var b = document.getElementById('themeBtn');
+      if (b) b.textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
+    }
+    function toggleTheme() {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('altiraTheme', next); } catch (e) {}
+      applyTheme(next);
+    }
+    applyTheme(document.documentElement.getAttribute('data-theme'));
+
+    function showToast(msg, undoFn) {
       var el = document.getElementById('toast');
       el.textContent = msg;
+      if (undoFn) {
+        var a = document.createElement('a');
+        a.textContent = 'Undo';
+        a.className = 'toast-undo';
+        a.onclick = function() { el.classList.add('hidden'); clearTimeout(el._timer); undoFn(); };
+        el.appendChild(a);
+      }
       el.classList.remove('hidden');
       clearTimeout(el._timer);
-      el._timer = setTimeout(function() { el.classList.add('hidden'); }, 3500);
+      el._timer = setTimeout(function() { el.classList.add('hidden'); }, undoFn ? 10000 : 3500);
+    }
+
+    function paidAmountOf(tenantId, data) {
+      var t = ((data && data.tenants) || []).filter(function(x) { return x.id === tenantId; })[0];
+      return t ? Number(t.paidAmount || 0) : 0;
+    }
+
+    // After a payment is recorded: show the message with an Undo link that reverses exactly that payment.
+    function offerUndoPayment(tenantId, unitId, month, before, after, msg) {
+      var amt = Math.round((after - before) * 100) / 100;
+      if (!(amt > 0)) { showToast(msg); return; }
+      showToast(msg, function() {
+        serverRun()
+          .withSuccessHandler(function(d) { if (d) adminData = d; renderAllAdmin(); showToast('Payment undone.'); })
+          .withFailureHandler(function(err) { alert((err && err.message) || err); })
+          .undoPayment(tenantId, unitId, amt, month);
+      });
     }
 
     function escapeAttr(str) {
@@ -1650,6 +1900,7 @@
           renderBuildingsGrid();
           renderBuildingInfoTab();
           renderDirectoryTab();
+          renderAttention();
         })
         .withFailureHandler(function(err) {
           showToast('Directory load warning: ' + ((err && err.message) || 'Check sheet tabs'));
@@ -1881,14 +2132,25 @@
       }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No tenants have a parking spot.</td></tr>';
     }
 
+    var searchTimer = null, searchSeq = 0;
+
     function handleTopTenantSearch() {
       var input = document.getElementById('topTenantSearch');
       var drop = document.getElementById('topSearchDropdown');
       var q = (input.value || '').trim().toLowerCase();
 
       if (!q || !adminData) {
+        searchSeq++; clearTimeout(searchTimer);
         drop.classList.add('hidden');
         drop.innerHTML = '';
+        return;
+      }
+
+      var smart = smartAnswer(q);
+      if (smart) {
+        searchSeq++; clearTimeout(searchTimer);
+        drop.innerHTML = smart;
+        drop.classList.remove('hidden');
         return;
       }
 
@@ -1906,8 +2168,20 @@
         );
       }).slice(0, 12);
 
+      if (q.length >= 2) {
+        clearTimeout(searchTimer);
+        var seq = ++searchSeq;
+        searchTimer = setTimeout(function() {
+          serverRun()
+            .withSuccessHandler(function(res) { if (seq === searchSeq && res) renderSearchResults(res); })
+            .withFailureHandler(function() { /* the instant tenant matches stay on screen */ })
+            .searchAll(q);
+        }, 300);
+      }
+
       if (!matches.length) {
-        drop.innerHTML = '<div class="search-result-item" style="cursor:default; color:var(--muted);">No matching tenants found.</div>';
+        drop.innerHTML = '<div class="search-result-item" style="cursor:default; color:var(--muted);">' +
+          (q.length >= 2 ? 'Searching everything...' : 'Keep typing: at least 2 letters.') + '</div>';
         drop.classList.remove('hidden');
         return;
       }
@@ -1931,6 +2205,223 @@
       }
     });
 
+
+    // ---------- Questions typed in the top search box (answered from the data already on screen, no AI) ----------
+    // "who hasn't paid", "vacant units for <owner>", "show me all vacant units". Add a building or owner name to narrow it.
+    function smartAnswer(raw) {
+      var q = String(raw || '').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[?!.,]/g, ' ').replace(/\s+/g, ' ').trim();
+      var unpaidRe = /\b(?:hasn'?t|haven'?t|hasnt|havent|has not|have not|didn'?t|didnt|did not|not)\s+paid\b|\bunpaid\b|\bwho owes\b|\bowing\b|\barrears\b|\bbehind on rent\b/;
+      var vacantRe = /\bvacan(?:t|cy|cies)\b/;
+      var isUnpaid = unpaidRe.test(q), isVacant = vacantRe.test(q);
+      if (!isUnpaid && !isVacant) return null;
+      var stop = /\b(who|show|me|all|the|tenants?|rent|at|for|in|of|on|this|month|which|are|is|there|any|what|list|units?|rooms?|paid|yet|owner|owners|owned|by|properties|property|building|buildings|vacant|vacancy|vacancies|unpaid|owes|owing|arrears|behind|not|has|have|hasn't|haven't|hasnt|havent|didn't|didnt|did)\b/g;
+      var term = q.replace(unpaidRe, ' ').replace(vacantRe, ' ').replace(stop, ' ').replace(/\s+/g, ' ').trim();
+      function say(msg) { return '<div class="search-result-item" style="cursor:default; color:var(--muted);">' + msg + '</div>'; }
+      function head(t) { return '<div class="search-group">' + t + '</div>'; }
+
+      // Which buildings does the typed name stand for: an owner's properties, or a building address?
+      var scope = null, scopeLabel = '';
+      if (term) {
+        var info = (dirData && dirData.buildingInfo) || {};
+        var words = term.split(' ');
+        var ownerHit = [];
+        ((dirData && dirData.owners) || []).forEach(function(o) {
+          var nm = String(o.name || '').toLowerCase();
+          if (nm && words.every(function(w) { return nm.indexOf(w) !== -1; })) ownerHit.push(o);
+        });
+        var blds = {};
+        ((adminData && adminData.buildings) || []).forEach(function(b) { blds[b.building] = true; });
+        if (ownerHit.length) {
+          scope = {};
+          Object.keys(blds).forEach(function(b) {
+            var bl = b.toLowerCase();
+            var mine = ownerHit.some(function(o) {
+              return String(o.properties || '').split(',').some(function(p) {
+                p = p.trim().toLowerCase();
+                return p && (bl === p || bl.indexOf(p) === 0 || p.indexOf(bl) === 0);
+              });
+            });
+            var bi = String((info[b] || {}).ownerName || '').toLowerCase();
+            if (!mine && bi && words.every(function(w) { return bi.indexOf(w) !== -1; })) mine = true;
+            if (mine) scope[b] = true;
+          });
+          scopeLabel = ownerHit.map(function(o) { return o.name; }).join(' / ');
+        } else {
+          scope = {};
+          Object.keys(blds).forEach(function(b) { if (b.toLowerCase().indexOf(term) !== -1) scope[b] = true; });
+          if (!Object.keys(scope).length) {
+            if (!dirData) return say('Still loading the owner list. Try again in a moment.');
+            return say('No owner or property matches "' + escapeHtml(term) + '".');
+          }
+          scopeLabel = Object.keys(scope).join(' / ');
+        }
+        if (!Object.keys(scope).length) return say('No properties are assigned to ' + escapeHtml(scopeLabel) + '.');
+      }
+      var unitMap = {};
+      (adminData.units || []).forEach(function(u) { unitMap[u.unitId] = u; });
+
+      if (isVacant && !isUnpaid) {
+        var upcomingUnits = {};
+        (adminData.tenants || []).forEach(function(t) { if (t.upcoming && t.status !== 'Past') upcomingUnits[t.unitId] = true; });
+        var vac = (adminData.units || []).filter(function(u) {
+          return (u.totalRooms - u.occupiedRooms) > 0 && (!scope || scope[u.building]);
+        }).sort(function(a, b) {
+          return a.building < b.building ? -1 : a.building > b.building ? 1 : String(a.unitNumber).localeCompare(String(b.unitNumber), undefined, { numeric: true });
+        });
+        var title = 'Vacant units' + (scopeLabel ? ' for ' + escapeHtml(scopeLabel) : ' (all properties)');
+        if (!vac.length) return head(title) + say('No vacant units.');
+        return head(title + ' &mdash; ' + vac.length) + vac.map(function(u) {
+          var free = u.totalRooms - u.occupiedRooms;
+          var what = free === u.totalRooms ? (u.totalRooms > 1 ? 'all ' + u.totalRooms + ' rooms vacant' : 'vacant') : free + ' of ' + u.totalRooms + ' rooms vacant';
+          return '<div class="search-result-item" onclick="jumpToTenant(\'' + escapeJs(u.building) + '\', \'' + escapeJs(u.unitId) + '\', \'\')"><div><strong>Unit ' + escapeHtml(u.unitNumber) +
+            '</strong><span style="color:var(--muted);"> &bull; ' + escapeHtml(u.building) + '</span></div><span class="pill pill-doc">' + what + (upcomingUnits[u.unitId] ? ', move-in coming' : '') + '</span></div>';
+        }).join('');
+      }
+
+      // Not paid (for the month on screen), same rule as the Needs attention box.
+      var month = adminData.billingMonth || '';
+      if (month > getCurrentYearMonth()) return say('The month on screen (' + escapeHtml(month) + ') is in the future, so nobody owes yet.');
+      var owing = (adminData.tenants || []).filter(function(t) {
+        var u = unitMap[t.unitId];
+        return u && t.status !== 'Past' && t.status !== 'Sublease' && !t.upcoming && ((t.balance || 0) + (t.carriedIn || 0)) > 0.004 && (!scope || scope[u.building]);
+      }).map(function(t) {
+        var u = unitMap[t.unitId];
+        return { t: t, u: u, amt: (t.balance || 0) + (t.carriedIn || 0) };
+      }).sort(function(a, b) { return b.amt - a.amt; });
+      var ttl = 'Not paid for ' + escapeHtml(monthLabelClient(month)) + (scopeLabel ? ' &mdash; ' + escapeHtml(scopeLabel) : '');
+      if (!owing.length) return head(ttl) + say('Everyone is paid up.');
+      var total = owing.reduce(function(s, o) { return s + o.amt; }, 0);
+      return head(ttl + ' &mdash; ' + owing.length + ' (' + fmtMoney(total) + ')') + owing.map(function(o) {
+        return '<div class="search-result-item" onclick="openSearchTenant(\'' + escapeJs(o.t.id) + '\')"><div><strong>' + escapeHtml(o.t.name) + '</strong><span style="color:var(--muted);"> &bull; Unit ' +
+          escapeHtml(o.u.unitNumber) + ' &bull; ' + escapeHtml(o.u.building) + '</span></div><span><span style="color:var(--muted); font-size:11px; margin-right:12px;">' + escapeHtml(reminderStatusText(o.t)) + '</span><strong>' + fmtMoney(o.amt) + '</strong></span></div>';
+      }).join('');
+    }
+
+    // ---------- Rent reminders run by themselves: friendly email on day 3, firm email on day 7. From day 10 you send the N4. ----------
+    var MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function shortDate(d) { var p = String(d || '').split('-'); return p.length === 3 ? MONTH_SHORT[Number(p[1]) - 1] + ' ' + Number(p[2]) : String(d || ''); }
+
+    // What has happened for one tenant this month, plus whether an N4 notice is now due.
+    function reminderInfo(t) {
+      var rm = (adminData && adminData.reminders) || {};
+      var st = rm.settings || { on: false, day1: 3, day2: 7, n4Day: 10 };
+      var list = (rm.byTenant || {})[t.id] || [];
+      var month = (adminData && adminData.billingMonth) || getCurrentYearMonth();
+      var cur = getCurrentYearMonth();
+      var n4 = list.filter(function(x) { return x.level === 3; })[0] || null;
+      var late = month < cur || (month === cur && new Date().getDate() >= st.n4Day);
+      return { list: list, n4Sent: n4, n4Due: !n4 && late, st: st };
+    }
+
+    function reminderStatusText(t) {
+      var i = reminderInfo(t), parts = [];
+      i.list.forEach(function(r) { parts.push(r.level === 3 ? 'N4 sent ' + shortDate(r.date) : 'reminder ' + r.level + ' sent ' + shortDate(r.date)); });
+      if (i.n4Due) parts.push('send N4 notice');
+      return parts.join(' \u2022 ');
+    }
+
+    function reminderPills(t) {
+      var i = reminderInfo(t), out = '';
+      i.list.forEach(function(r) {
+        out += r.level === 3 ? '<span class="pill pill-paid">N4 sent ' + escapeHtml(shortDate(r.date)) + '</span> '
+          : '<span class="pill pill-doc">reminder ' + r.level + ' sent ' + escapeHtml(shortDate(r.date)) + '</span> ';
+      });
+      if (i.n4Due) out += '<span class="pill pill-unpaid">send N4 notice</span> ';
+      if (!i.list.length && !i.n4Due && !t.email) out += '<span style="color:var(--muted); font-size:11px;">no email on file</span> ';
+      return out;
+    }
+
+    // What you need to type into the official N4 form for this tenant.
+    function n4DetailsHtml(t, u) {
+      var rent = (t.rent || 0) + (t.parkingFee || 0);
+      return '<strong>To fill in the official N4 form</strong><br>' +
+        'Tenant: ' + escapeHtml(t.name) + '<br>Rental unit: ' + (u.unitNumber ? 'Unit ' + escapeHtml(u.unitNumber) + ', ' : '') + escapeHtml(u.building || '') + '<br>' +
+        'Monthly rent (including parking): ' + fmtMoney(rent) + '<br>' +
+        'Owing for ' + escapeHtml(monthLabelClient(adminData.billingMonth || getCurrentYearMonth())) + ': ' + fmtMoney(t.balance || 0) +
+        ((t.carriedIn || 0) > 0.004 ? ' &bull; carried over from earlier months: ' + fmtMoney(t.carriedIn) : '') + ' &bull; <strong>total: ' + fmtMoney((t.balance || 0) + (t.carriedIn || 0)) + '</strong><br>' +
+        '<span style="color:#9a3412;">Use the official N4 form from Tribunals Ontario (tribunalsontario.ca). For a notice given on or after Sept 21, 2026 the termination date must be at least 7 days after you give it (plus extra days if mailed or couriered, see the form instructions). ' +
+        'Only rent (including parking) goes on it: list each rent period owing in the table on page 2, and keep proof of how and when you gave it. This is general information, not legal advice.</span>';
+    }
+
+    function toggleN4(id) { var e = document.getElementById('n4_' + id); if (e) e.classList.toggle('hidden'); }
+
+    function markN4Sent(id) {
+      var t = (adminData.tenants || []).filter(function(x) { return x.id === id; })[0];
+      if (!t) return;
+      if (!confirm('Record that you sent the N4 notice to ' + t.name + '? The "send N4 notice" prompt for this month will go away.')) return;
+      var month = adminData.billingMonth || getCurrentYearMonth();
+      var amt = (t.balance || 0) + (t.carriedIn || 0);
+      function apply(r) {
+        if (!r) return;
+        adminData.reminders = adminData.reminders || { settings: {}, byTenant: {} };
+        adminData.reminders.byTenant[id] = r.history || [];
+        renderAttention();
+      }
+      serverRun()
+        .withSuccessHandler(function(r) {
+          apply(r);
+          showToast('N4 recorded for ' + t.name + '.', function() {
+            serverRun().withSuccessHandler(apply).undoN4Sent(id, month);
+          });
+        })
+        .withFailureHandler(function(err) { showToast('Could not record it: ' + friendlyMessage((err && err.message) || err)); })
+        .markN4Sent(id, month, amt);
+    }
+
+    // Results from searchAll: grouped by what they are; each line opens the right screen.
+    function renderSearchResults(res) {
+      var drop = document.getElementById('topSearchDropdown');
+      var groups = res.groups || [];
+      if (!groups.length) {
+        drop.innerHTML = '<div class="search-result-item" style="cursor:default; color:var(--muted);">Nothing found for "' + escapeHtml(res.query) + '". Try a name, unit number, amount or part of an email.</div>';
+        drop.classList.remove('hidden');
+        return;
+      }
+      function row(onclick, main, sub, right) {
+        return '<div class="search-result-item" onclick="' + onclick + '"><div><strong>' + main + '</strong>' +
+          (sub ? '<span style="color:var(--muted);"> &bull; ' + sub + '</span>' : '') + '</div>' + (right || '') + '</div>';
+      }
+      var jsq = function(s) { return escapeJs(s || ''); };
+      drop.innerHTML = groups.map(function(g) {
+        var rows = g.items.map(function(x) {
+          if (g.kind === 'tenant') {
+            return row('jumpToTenant(\'' + jsq(x.building) + '\', \'' + jsq(x.unitId) + '\', \'' + jsq(x.id) + '\')', escapeHtml(x.name),
+              (x.unitNumber ? 'Unit ' + escapeHtml(x.unitNumber) + ' &bull; ' : '') + escapeHtml(x.building) + (x.detail ? ' &bull; ' + escapeHtml(x.detail) : ''),
+              x.status && x.status !== 'Active' ? '<span class="pill pill-doc">' + escapeHtml(x.status) + '</span>' : '');
+          }
+          if (g.kind === 'property') return row('jumpToTenant(\'' + jsq(x.building) + '\', \'\', \'\')', escapeHtml(x.building), 'open this property', '');
+          if (g.kind === 'unit') return row('jumpToTenant(\'' + jsq(x.building) + '\', \'' + jsq(x.unitId) + '\', \'\')', 'Unit ' + escapeHtml(x.unitNumber), escapeHtml(x.building), '');
+          if (g.kind === 'payment') {
+            return row('openSearchTenant(\'' + jsq(x.tenantId) + '\')', escapeHtml(x.name) + ' ' + fmtMoney(x.amount),
+              escapeHtml(x.date || '') + ' &bull; ' + escapeHtml(x.method || x.type) + ' &bull; for ' + escapeHtml(x.month), '');
+          }
+          if (g.kind === 'expense') {
+            return row('jumpToExpense(\'' + jsq(x.month) + '\', \'' + jsq(x.building) + '\')', escapeHtml(x.category) + ' ' + fmtMoney(x.amount),
+              escapeHtml(x.month) + ' &bull; ' + escapeHtml(x.building) + (x.notes ? ' &bull; ' + escapeHtml(x.notes) : ''), '');
+          }
+          if (g.kind === 'etransfer') {
+            return row('jumpToTab(\'etransfer\')', escapeHtml(x.sender || 'e-Transfer') + ' ' + fmtMoney(x.amount),
+              escapeHtml(x.date || '') + (x.tenant ? ' &bull; ' + escapeHtml(x.tenant) : ''), x.status ? '<span class="pill pill-doc">' + escapeHtml(x.status) + '</span>' : '');
+          }
+          return row('jumpToTab(\'directory\')', escapeHtml(x.name), escapeHtml(x.kind) + (x.detail ? ' &bull; ' + escapeHtml(x.detail) : ''), '');
+        }).join('');
+        var more = g.total > g.items.length ? '<div class="search-more">and ' + (g.total - g.items.length) + ' more. Type more letters to narrow it down.</div>' : '';
+        return '<div class="search-group">' + escapeHtml(g.title) + '</div>' + rows + more;
+      }).join('');
+      drop.classList.remove('hidden');
+    }
+
+    function closeSearch() { document.getElementById('topSearchDropdown').classList.add('hidden'); }
+    function openSearchTenant(id) { closeSearch(); openTenantProfile(id); }
+    function jumpToTab(tab) { closeSearch(); switchTab(tab); }
+    function jumpToExpense(month, bldg) {
+      closeSearch();
+      if (month) document.getElementById('monthInput').value = month;
+      if (bldg) selectedBuilding = bldg;
+      switchTab('properties');
+      refreshCurrentView();
+    }
+
     function jumpToTenant(bldg, unitId, tenantId) {
       document.getElementById('topSearchDropdown').classList.add('hidden');
       switchTab('properties');
@@ -1946,7 +2437,9 @@
     function renderAllAdmin() {
       if (!adminData) return;
       renderKpis();
+      renderAttention();
       renderBuildingsGrid();
+      maybeStartTour();
       renderUnitsGrid();
       renderUnitTenantsTable();
       renderPublishedTable();
@@ -1968,6 +2461,91 @@
         '<div class="kpi-card"><div class="kpi-label">Rooms Occupied</div><div class="kpi-val">' + occRooms + ' / ' + totalRooms + '</div></div>' +
         '<div class="kpi-card"><div class="kpi-label">Collected (' + escapeHtml(adminData.billingMonth) + ')</div><div class="kpi-val">' + fmtMoney(collected) + '</div></div>' +
         '<div class="kpi-card"><div class="kpi-label">Open Balance</div><div class="kpi-val" style="color:var(--danger);">' + fmtMoney(balance) + '</div></div>';
+    }
+
+    function monthLabelClient(ym) {
+      var names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      return names[Number(String(ym).slice(5, 7)) - 1] + ' ' + String(ym).slice(0, 4);
+    }
+
+    // Statements that are due soon or late: this month's statement is due on the property's due day (set in Building Info).
+    // Shown from 2 days before until it is published. Last month's is shown only if it just became late (within 14 days).
+    function statementsDue(todayDate) {
+      var out = [];
+      var info = (dirData && dirData.buildingInfo) || {};
+      var pubs = {};
+      ((adminData && adminData.published) || []).forEach(function(p) { pubs[p.month + '|' + p.property] = true; });
+      var now = todayDate || new Date();
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      ((adminData && adminData.buildings) || []).forEach(function(b) {
+        var day = parseInt((info[b.building] || {}).statementDueDay, 10);
+        if (!(day >= 1 && day <= 31)) return;
+        [0, -1].forEach(function(offset) {
+          var y = today.getFullYear(), m = today.getMonth() + offset;
+          var first = new Date(y, m, 1);
+          var ym = first.getFullYear() + '-' + ('0' + (first.getMonth() + 1)).slice(-2);
+          var lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+          var dueDate = new Date(first.getFullYear(), first.getMonth(), Math.min(day, lastDay));
+          var left = Math.round((dueDate - today) / 86400000);
+          if (pubs[ym + '|' + b.building]) return;
+          if (offset === 0 ? left > 2 : (left >= 0 || left < -14)) return;
+          out.push({ building: b.building, month: ym, left: left, dateLabel: dueDate.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) });
+        });
+      });
+      return out.sort(function(a, b) { return a.left - b.left; });
+    }
+
+    // "Needs attention": what is waiting for you, at the top of the Properties tab. Each line opens the right screen.
+    function renderAttention() {
+      var box = document.getElementById('attnBox');
+      if (!box || !adminData) return;
+      var rows = [];
+      var review = (etData && etData.review) ? etData.review.length : 0;
+      if (review) {
+        rows.push('<div class="attn-row"><span class="attn-n">' + review + '</span><span>e-Transfer' + (review === 1 ? '' : 's') +
+          ' waiting for review &mdash; <a class="tenant-link" onclick="switchTab(\'etransfer\')">open e-Transfers</a></span></div>');
+      }
+      var month = adminData.billingMonth || '';
+      if (month && month <= getCurrentYearMonth()) {
+        var unitMap = {};
+        (adminData.units || []).forEach(function(u) { unitMap[u.unitId] = u; });
+        var owing = (adminData.tenants || []).filter(function(t) {
+          return t.status !== 'Past' && t.status !== 'Sublease' && !t.upcoming && ((t.balance || 0) + (t.carriedIn || 0)) > 0.004;
+        }).map(function(t) {
+          var u = unitMap[t.unitId] || {};
+          return { id: t.id, t: t, u: u, name: t.name, where: (u.building || '') + (u.unitNumber ? ' \u2022 ' + u.unitNumber : ''), amt: (t.balance || 0) + (t.carriedIn || 0) };
+        }).sort(function(a, b) { return b.amt - a.amt; });
+        if (owing.length) {
+          var total = owing.reduce(function(s, o) { return s + o.amt; }, 0);
+          var n4Count = owing.filter(function(o) { return reminderInfo(o.t).n4Due; }).length;
+          var offNote = (adminData.reminders && adminData.reminders.settings && adminData.reminders.settings.on === false)
+            ? '<div style="margin:0 0 4px; font-size:11px; color:var(--muted);">Automatic reminder emails are switched off (turn on with the REMINDERS script property).</div>' : '';
+          rows.push('<div class="attn-row"><span class="attn-n">' + owing.length + '</span><details style="flex:1;"' + (n4Count ? ' open' : '') + '><summary>tenant' + (owing.length === 1 ? '' : 's') +
+            ' with rent owing for ' + escapeHtml(month) + ' (' + fmtMoney(total) + ' in total)' +
+            (n4Count ? ' &mdash; <span style="color:var(--danger); font-weight:700;">' + n4Count + ' need' + (n4Count === 1 ? 's' : '') + ' an N4 notice</span>' : '') + ' &mdash; <a class="tenant-link">show who</a></summary>' +
+            '<div class="attn-list">' + offNote + owing.map(function(o) {
+              var info = reminderInfo(o.t);
+              var acts = info.n4Due ? '<a class="tenant-link" style="margin-right:10px;" onclick="toggleN4(\'' + escapeJs(o.id) + '\')">N4 details</a><a class="tenant-link" style="margin-right:14px;" onclick="markN4Sent(\'' + escapeJs(o.id) + '\')">Mark N4 sent</a>' : '';
+              return '<div><span class="grow"><a class="tenant-link" onclick="openTenantProfile(\'' + escapeJs(o.id) + '\')">' + escapeHtml(o.name) + '</a> <span style="color:var(--muted);">' + escapeHtml(o.where) + '</span></span>' +
+                '<span>' + reminderPills(o.t) + acts + '</span><strong style="min-width:70px; text-align:right;">' + fmtMoney(o.amt) + '</strong></div>' +
+                (info.n4Due ? '<div class="n4-box hidden" id="n4_' + escapeHtml(o.id) + '">' + n4DetailsHtml(o.t, o.u) + '</div>' : '');
+            }).join('') + '</div></details></div>');
+        }
+      }
+      var due = statementsDue();
+      if (due.length) {
+        var late = due.filter(function(d) { return d.left < 0; }).length;
+        rows.push('<div class="attn-row"><span class="attn-n">' + due.length + '</span><details style="flex:1;"' + (late ? ' open' : '') + '><summary>statement' + (due.length === 1 ? '' : 's') +
+          ' to publish' + (late ? ' (<span style="color:var(--danger);">' + late + ' late</span>)' : '') + ' &mdash; <a class="tenant-link">show which</a></summary>' +
+          '<div class="attn-list">' + due.map(function(d) {
+            var when = d.left > 1 ? 'due ' + escapeHtml(d.dateLabel) + ' (in ' + d.left + ' days)' : d.left === 1 ? 'due tomorrow (' + escapeHtml(d.dateLabel) + ')' :
+              d.left === 0 ? 'due today' : '<span style="color:var(--danger); font-weight:700;">overdue by ' + (-d.left) + ' day' + (d.left === -1 ? '' : 's') + '</span> (was due ' + escapeHtml(d.dateLabel) + ')';
+            return '<div><span class="grow"><a class="tenant-link" onclick="jumpToExpense(\'' + escapeJs(d.month) + '\', \'' + escapeJs(d.building) + '\')">' + escapeHtml(d.building) + '</a> <span style="color:var(--muted);">' +
+              escapeHtml(monthLabelClient(d.month)) + ' statement</span></span><span>' + when + '</span></div>';
+          }).join('') + '</div></details></div>');
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = '<h3>Needs attention</h3>' + (rows.length ? rows.join('') : '<div class="attn-ok">&#10003; All caught up. Nothing is waiting for you.</div>');
     }
 
     function renderBuildingsGrid() {
@@ -2175,7 +2753,7 @@
             '<button type="button" class="btn-danger" onclick="removeTenant(\'' + safeTid + '\')">Remove</button>' +
           '</td>' +
         '</tr>';
-      }).join('') || '<tr><td colspan="7">No tenants in this unit.</td></tr>';
+      }).join('') || '<tr><td colspan="7" style="color:var(--muted);">No tenants in this unit yet. Click "+ Add Tenant" above to add one.</td></tr>';
     }
 
     /* ---------- Property expenses & back rent view ---------- */
@@ -2642,7 +3220,14 @@
         document.getElementById('unitExpAmount').value = '';
         document.getElementById('unitExpNotes').value = '';
         renderAllAdmin();
-        showToast(wholeBuilding ? 'Saved building expense.' : 'Saved expense for Unit ' + activeFinUnit.unitNumber + '.');
+        var newId = d && d.newExpenseId;
+        var savedMsg = wholeBuilding ? 'Saved building expense.' : 'Saved expense for Unit ' + activeFinUnit.unitNumber + '.';
+        showToast(savedMsg, newId ? function() {
+          serverRun()
+            .withSuccessHandler(function() { showToast('Expense removed.'); refreshCurrentView(); })
+            .withFailureHandler(function(err) { alert((err && err.message) || err); })
+            .deleteExpense(newId);
+        } : null);
         if (d && d.financials && d.financials.property === selectedBuilding && d.financials.month === month) {
           financialsReqId++;
           renderFinancials(d.financials.data, selectedBuilding, month);
@@ -2724,6 +3309,7 @@
       var month = document.getElementById('monthInput').value || getCurrentYearMonth();
       var bldg = buildingAddress || selectedBuilding;
       if (!bldg) return;
+      if (!confirm('Publish the ' + month + ' statement for ' + bldg + '?\n\nThis creates the PDF and emails the owners (if owner emails are on). Publishing again creates another PDF.')) return;
 
       showToast('Publishing PDF for ' + bldg + '...');
       serverRun().withSuccessHandler(function(res) {
@@ -2738,15 +3324,21 @@
 
     function togglePaid(tenantId, unitId, isPaid, btnEl) {
       var month = document.getElementById('monthInput').value || getCurrentYearMonth();
+      if (!isPaid) {
+        var who = (adminData.tenants || []).filter(function(t) { return t.id === tenantId; })[0];
+        if (!confirm('Mark ' + (who ? who.name : 'this tenant') + ' as UNPAID for ' + month + '?\n\nPayments already recorded for this month are reversed (a reversal entry is added to the ledger). If you only need to fix an amount, use Record payment instead.')) return;
+      }
       if (btnEl) {
         btnEl.disabled = true;
         btnEl.textContent = 'Saving...';
       }
+      var beforePaid = paidAmountOf(tenantId, adminData);
       serverRun()
         .withSuccessHandler(function(d) {
           if (d) adminData = d;
           renderAllAdmin();
-          showToast(isPaid ? 'Marked as Paid.' : 'Marked as Unpaid.');
+          if (isPaid) offerUndoPayment(tenantId, unitId, month, beforePaid, paidAmountOf(tenantId, adminData), 'Marked as Paid.');
+          else showToast('Marked as Unpaid.');
         })
         .withFailureHandler(function(err) {
           if (btnEl) {
@@ -2866,12 +3458,13 @@
       var btn = document.getElementById('paySaveBtn');
       btn.disabled = true; btn.textContent = 'Saving...';
       var full = Math.abs(amt - payTarget.balance) < 0.005;
+      var pTid = payTarget.tenantId, pUid = payTarget.unitId, pBefore = paidAmountOf(pTid, adminData);
       function done(d) {
         btn.disabled = false; btn.textContent = 'Save payment';
         closeModal('payModal');
         if (d) adminData = d;
         renderAllAdmin();
-        showToast(full ? 'Marked as Paid.' : 'Payment recorded.');
+        offerUndoPayment(pTid, pUid, month, pBefore, paidAmountOf(pTid, adminData), full ? 'Marked as Paid.' : 'Payment recorded.');
       }
       function failed(err) {
         btn.disabled = false; btn.textContent = 'Save payment';
@@ -3062,6 +3655,8 @@
       }
 
       document.getElementById('biYearBuilt').value = info.yearBuilt || '';
+      document.getElementById('biDueDay').value = info.statementDueDay || '';
+      document.getElementById('biRentEmail').value = info.rentEmail || '';
       populateContractorDropdown('biElectrician', ['electric'], info.electrician || '');
       populateContractorDropdown('biPlumber', ['plumb'], info.plumber || '');
       populateContractorDropdown('biHvac', ['hvac', 'heat', 'air'], info.hvac || '');
@@ -3084,6 +3679,8 @@
         buildingAddress: addr,
         ownerName: ownerSummary,
         yearBuilt: document.getElementById('biYearBuilt').value.trim(),
+        statementDueDay: document.getElementById('biDueDay').value.trim(),
+        rentEmail: document.getElementById('biRentEmail').value.trim(),
         electrician: document.getElementById('biElectrician').value,
         plumber: document.getElementById('biPlumber').value,
         hvac: document.getElementById('biHvac').value,
@@ -3094,6 +3691,7 @@
       serverRun().withSuccessHandler(function(d) {
         if (d) dirData = d;
         renderBuildingInfoTab();
+        renderAttention();
         showToast('Building info saved.');
       }).saveBuildingInfo(payload);
     }
@@ -3274,6 +3872,7 @@
       document.getElementById('etReviewCount').textContent = review.length ? '(' + review.length + ')' : '';
       var badge = document.getElementById('tab-etransfer');
       if (badge) badge.textContent = 'e-Transfers' + (review.length ? ' (' + review.length + ')' : '');
+      renderAttention();
 
       document.getElementById('etReview').innerHTML = review.length ? review.map(function(r) {
         var id = escapeAttr(r.logId);
@@ -3731,7 +4330,7 @@
       var notes = [];
       if (a && (!a.daily || !a.backup)) notes.push('<strong style="color:var(--danger);">Automations are not installed.</strong> Run <code>setupAutomations</code> once in the script editor for the weekly backup, daily tenant reminders and the daily summary email.');
       if (a === null) notes.push('Could not check whether automations are installed.');
-      notes.push('Daily summary goes to ' + escapeHtml(c.staffEmail || '') + '. Reminders start on day ' + (c.reminderDay || 3) + ' of the month and are ' + (c.remindersOn ? 'on' : '<strong>off</strong> (switch on with the REMINDERS script property)') + '. Receipts are ' + (c.receiptsOn ? 'on' : '<strong>off</strong> (RECEIPTS script property)') + '. Last backup: ' + escapeHtml(c.lastBackup || 'never') + '.');
+      notes.push('Daily summary goes to ' + escapeHtml(c.staffEmail || '') + '. Reminder emails: friendly on day ' + (c.reminderDay || 3) + ', firm on day ' + (c.reminder2Day || 7) + ', and from day ' + (c.n4Day || 10) + ' unpaid tenants show in Needs attention as "send N4 notice". These emails are ' + (c.remindersOn ? 'on' : '<strong>off</strong> (switch on with the REMINDERS script property)') + '. Receipts are ' + (c.receiptsOn ? 'on' : '<strong>off</strong> (RECEIPTS script property)') + '. Last backup: ' + escapeHtml(c.lastBackup || 'never') + '.');
       document.getElementById('opsStatus').innerHTML = notes.join('<br>');
 
       var rows = overdueRows();
@@ -3841,7 +4440,7 @@
       if (opsData && opsData.config && !opsData.config.remindersOn) { showToast('Reminders are switched off. Set the REMINDERS script property to on first.'); return; }
       var rows = overdueRows().length;
       if (!rows) { showToast('Nobody owes rent right now.'); return; }
-      if (!confirm('Email a rent reminder to everyone who owes rent and has an email on file? Tenants reminded in the last 7 days are skipped.')) return;
+      if (!confirm('Send the next reminder email (friendly first, then firm) to everyone who owes rent and has an email on file, ignoring the usual day 3 / day 7 timing? Tenants emailed in the last 2 days, or who already had both emails this month, are skipped.')) return;
       var btn = document.getElementById('remindBtn');
       btn.disabled = true;
       serverRun().withSuccessHandler(function(r) {
