@@ -1025,7 +1025,7 @@
             <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">From published statements. HST on the management fee is estimated from income and your rates.</div>
             <div style="overflow-x:auto;"><table>
               <thead><tr><th>Property</th><th>Month</th><th class="num">Rent income</th><th class="num">Expenses</th><th class="num">Net to owner</th><th class="num">Mgmt fee</th><th class="num">HST on fee</th></tr></thead>
-              <tbody id="yearEndBody"><tr><td colspan="7" style="color:var(--muted);">Choose a year and click Load.</td></tr></tbody></table></div>
+              <tbody id="yearEndBody"><tr><td colspan="6" style="color:var(--muted);">Choose a year and click Load.</td></tr></tbody></table></div>
           </div>
 
           <div class="panel">
@@ -1129,9 +1129,10 @@
         <div id="pane-parking" class="hidden">
           <div class="section-head"><h2>Parking <span id="parkCount" style="font-weight:400; color:var(--muted); font-size:14px;"></span></h2></div>
           <div class="panel">
-            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Everyone with a parking spot. The plate or description comes from the tenant's profile: click a name to open it and fill it in.</div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Cars are listed under the property where they park. The plate or description comes from the tenant's profile: click a name to open it and fill it in. To park at another property, change "Parks at" under the tenant's parking switch in their unit.</div>
+            <div id="parkLots" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;"></div>
             <div style="overflow-x:auto;"><table>
-              <thead><tr><th>Property</th><th>Unit</th><th>Tenant</th><th>Car license plate / description</th><th>Email</th><th>Phone</th></tr></thead>
+              <thead><tr><th>Unit</th><th>Tenant</th><th>Car license plate / description</th><th>Email</th><th>Phone</th><th>This month</th></tr></thead>
               <tbody id="parkBody"><tr><td colspan="6" style="color:var(--muted);">Loading...</td></tr></tbody>
             </table></div>
           </div>
@@ -2037,11 +2038,11 @@
               '<td>' + escapeHtml(s.publishedDate) + '</td>' +
               '<td>' + (link ? '<a href="' + escapeAttr(link) + '" target="_blank">Open PDF</a>' : '-') + '</td>' +
             '</tr>';
-          }).join('') || '<tr><td colspan="7">No statements available.</td></tr>';
+          }).join('') || '<tr><td colspan="6">No statements available.</td></tr>';
         })
         .withFailureHandler(function(err) {
           document.getElementById('ownerStatementsBody').innerHTML =
-            '<tr><td colspan="7">Error loading statements: ' + escapeHtml((err && err.message) || '') + '</td></tr>';
+            '<tr><td colspan="6">Error loading statements: ' + escapeHtml((err && err.message) || '') + '</td></tr>';
         })
         .getOwnerStatements();
     }
@@ -2223,27 +2224,49 @@
 
     function loadParkingTab() {
       var body = document.getElementById('parkBody');
+      var month = document.getElementById('monthInput').value || getCurrentYearMonth();
       serverRun()
-        .withSuccessHandler(function(list) { renderParkingTab(list || []); })
+        .withSuccessHandler(function(res) { renderParkingTab(res || { rows: [], lots: [] }); })
         .withFailureHandler(function(err) {
           body.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Could not load: ' + escapeHtml((err && err.message) || err) + '</td></tr>';
         })
-        .getParkingList();
+        .getParkingList(month);
     }
 
-    function renderParkingTab(list) {
-      document.getElementById('parkCount').textContent = list.length ? '(' + list.length + ' spot' + (list.length === 1 ? '' : 's') + ')' : '';
+    function renderParkingTab(res) {
+      var list = res.rows || [], lots = res.lots || [];
+      document.getElementById('parkCount').textContent = list.length ? '(' + list.length + ' spot' + (list.length === 1 ? '' : 's') + ' in use)' : '';
+      document.getElementById('parkLots').innerHTML = lots.map(function(l) {
+        var over = l.used > l.spots, full = l.used === l.spots;
+        return '<div style="border:1px solid ' + (over ? 'var(--danger)' : 'var(--border)') + '; border-radius:8px; padding:6px 12px; font-size:13px;">' +
+          '<b>' + escapeHtml(l.building) + '</b><br><span style="color:' + (over ? 'var(--danger)' : (full ? 'var(--muted)' : 'var(--green-text)')) + '; font-weight:700;">' +
+          l.used + ' of ' + l.spots + ' spots' + (over ? ' (over!)' : '') + '</span></div>';
+      }).join('');
+      var lastBld = null;
       document.getElementById('parkBody').innerHTML = list.map(function(r) {
-        return '<tr>' +
-          '<td>' + escapeHtml(r.building) + '</td>' +
-          '<td>' + escapeHtml(r.unitNumber) + '</td>' +
-          '<td><a class="tenant-link" onclick="openTenantProfile(\'' + escapeJs(r.id) + '\')">' + escapeHtml(r.name) + '</a>' +
-            (r.status && r.status !== 'Active' ? ' <span class="pill pill-doc">' + escapeHtml(r.status) + '</span>' : '') + '</td>' +
-          '<td>' + (r.vehicle ? escapeHtml(r.vehicle) : '<span style="color:var(--muted);">Not entered yet</span>') + '</td>' +
+        var head = '';
+        if (r.building !== lastBld) {
+          lastBld = r.building;
+          head = '<tr><td colspan="6" style="background:var(--bg); font-weight:700; color:var(--navy);">' + escapeHtml(r.building) + '</td></tr>';
+        }
+        var unitCell = r.livesAt
+          ? '<span class="pill pill-doc" title="This tenant lives at another property">lives at ' + escapeHtml(r.livesAt) + (r.unitNumber ? ' &bull; ' + escapeHtml(r.unitNumber) : '') + '</span>'
+          : (r.outsider ? '<span class="pill pill-doc">not a tenant</span>' : escapeHtml(r.unitNumber));
+        var nameCell = r.id
+          ? '<a class="tenant-link" onclick="openTenantProfile(\'' + escapeJs(r.id) + '\')">' + escapeHtml(r.name) + '</a>'
+          : escapeHtml(r.name);
+        var monthCell = r.tracked
+          ? '<span class="pill ' + (r.paid ? 'pill-paid' : 'pill-unpaid') + '">' + (r.paid ? 'Paid' : 'Unpaid ' + fmtMoney(r.fee)) + '</span>'
+          : '<span style="color:var(--muted); font-size:12px;">with rent</span>';
+        return head + '<tr>' +
+          '<td>' + unitCell + '</td>' +
+          '<td>' + nameCell + (r.status && r.status !== 'Active' ? ' <span class="pill pill-doc">' + escapeHtml(r.status) + '</span>' : '') + '</td>' +
+          '<td>' + (r.vehicle ? escapeHtml(r.vehicle) : (r.id ? '<span style="color:var(--muted);">Not entered yet</span>' : '')) + '</td>' +
           '<td>' + escapeHtml(r.email) + '</td>' +
           '<td>' + escapeHtml(r.phone) + '</td>' +
+          '<td>' + monthCell + '</td>' +
         '</tr>';
-      }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No tenants have a parking spot.</td></tr>';
+      }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No one has a parking spot.</td></tr>';
     }
 
     var searchTimer = null, searchSeq = 0;
@@ -2847,7 +2870,7 @@
       if (!unitObj) {
         labelEl.textContent = 'Select a unit above';
         barEl.innerHTML = '';
-        tbody.innerHTML = '<tr><td colspan="7">Select a unit to view its tenants.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6">Select a unit to view its tenants.</td></tr>';
         return;
       }
 
@@ -2859,7 +2882,11 @@
         var safeTid = escapeJs(t.id);
         var safeUid = escapeJs(t.unitId);
         var hasPark = !!t.hasParking || Number(t.parkingFee || 0) > 0;
-        var parkAmt = hasPark ? (Number(t.parkingFee || 0) > 0 ? Number(t.parkingFee) : 75) : 0;
+        var parkAmt = hasPark && !t.parkingAt ? (Number(t.parkingFee || 0) > 0 ? Number(t.parkingFee) : 75) : 0;
+        var parkFeeShown = t.parkingAt ? Number(t.parkingOffsiteFee || 75) : parkAmt;
+        var parkOpts = '<option value="">Parks here</option>' + (adminData.buildings || []).filter(function(b) { return b.building !== unitObj.building; }).map(function(b) {
+          return '<option value="' + escapeAttr(b.building) + '"' + (t.parkingAt === b.building ? ' selected' : '') + '>Parks at ' + escapeHtml(b.building) + '</option>';
+        }).join('');
         var combinedRent = (t.status === 'Sublease') ? 0 : (Number(t.rent || 0) + parkAmt);
 
         return '<tr>' +
@@ -2870,8 +2897,11 @@
           '<td>' +
             '<label class="parking-toggle ' + (hasPark ? 'active' : '') + '" title="Toggle $75 monthly parking">' +
               '<input type="checkbox" ' + (hasPark ? 'checked' : '') + ' onchange="toggleParking(\'' + safeTid + '\', \'' + safeUid + '\', this.checked, this)" />' +
-              '<span>' + (hasPark ? '+$75.00' : '$0.00') + '</span>' +
+              '<span>' + (hasPark ? (t.parkingAt ? fmtMoney(parkFeeShown) + ' (paid there)' : '+' + fmtMoney(parkFeeShown)) : '$0.00') + '</span>' +
             '</label>' +
+            (hasPark && (adminData.buildings || []).length > 1
+              ? '<div><select style="margin-top:5px; font-size:12px; max-width:190px;" title="Where this tenant parks. If it is another property, they pay the parking there and it shows on that property\'s statement." onchange="setParkingBuilding(\'' + safeTid + '\', this.value, this)">' + parkOpts + '</select></div>'
+              : '') +
           '</td>' +
           '<td><strong>' + fmtMoney(combinedRent) + '</strong></td>' +
           '<td>' + (t.upcoming ? '<span class="pill pill-doc">Moves in ' + escapeHtml(t.moveInDate) + '</span>' : '') + '<span class="pill ' + (t.paid ? 'pill-paid' : 'pill-unpaid') + '"' + (t.upcoming ? ' style="display:none;"' : '') + '>' + (t.prepaid ? (t.lastMonthRent ? "Last month's rent" : 'Paid in advance') + (t.prepaidOn ? ' (' + t.prepaidOn + ')' : '') : (t.paid ? 'Paid' : 'Unpaid')) + '</span></td>' +
@@ -2887,7 +2917,7 @@
             '<button type="button" class="btn-danger" onclick="removeTenant(\'' + safeTid + '\')">Remove</button>' +
           '</td>' +
         '</tr>';
-      }).join('') || '<tr><td colspan="7" style="color:var(--muted);">No tenants in this unit yet. Click "+ Add Tenant" above to add one.</td></tr>';
+      }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No tenants in this unit yet. Click "+ Add Tenant" above to add one.</td></tr>';
     }
 
     /* ---------- Property expenses & back rent view ---------- */
@@ -3173,7 +3203,7 @@
           '<td>' + escapeHtml(h.date) + '</td>' +
           '<td>' + escapeHtml(h.notes) + '</td>' +
         '</tr>';
-      }).join('') || '<tr><td colspan="7" style="color:var(--muted);">No payment history yet.</td></tr>';
+      }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No payment history yet.</td></tr>';
     }
 
     function saveTenantProfile() {
@@ -3293,6 +3323,23 @@
           alert('Could not update parking: ' + ((err && err.message) || err));
         })
         .toggleTenantParking(tenantId, unitId, checked, month);
+    }
+
+    function setParkingBuilding(tenantId, building, selEl) {
+      var month = document.getElementById('monthInput').value || getCurrentYearMonth();
+      if (selEl) selEl.disabled = true;
+      serverRun()
+        .withSuccessHandler(function(d) {
+          if (d) adminData = d;
+          renderAllAdmin();
+          showToast(building ? 'Parking is now at ' + building + '. The fee is paid and shown there.' : 'Parking is back at their own property.');
+        })
+        .withFailureHandler(function(err) {
+          if (selEl) selEl.disabled = false;
+          showToast((err && err.message) || 'Could not change where they park.');
+          renderAllAdmin();
+        })
+        .setTenantParkingBuilding(tenantId, building, month);
     }
 
     function adjustRooms(unitId, nextRooms) {
@@ -4414,7 +4461,7 @@
               (e.edited ? ' <span style="font-size:11px; color:var(--muted);" title="Edited by ' + escapeHtml(e.editedBy) + '">edited</span>' : '') +
               '</td><td>' + escapeHtml(e.note || '') + '</td><td><a class="tenant-link" onclick="openTimeEntry(\'' + escapeJs(e.id) + '\')">' + (e.status === 'fix' ? 'Fix' : 'Edit') + '</a></td></tr>';
           }).join('');
-        }).join('') || '<tr><td colspan="7" style="color:var(--muted);">No shifts in this period.</td></tr>';
+        }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No shifts in this period.</td></tr>';
         return '<details class="panel" ' + (p.needsFixing ? 'open' : '') + ' style="margin-bottom:10px;"><summary style="cursor:pointer; display:flex; gap:14px; align-items:center; flex-wrap:wrap;">' +
           '<strong style="min-width:140px;">' + escapeHtml(p.name) + '</strong>' +
           '<span>' + fmtHM(p.minutes) + '</span>' +
@@ -4534,7 +4581,7 @@
           '<td class="num">' + fmtMoney(r.t.balance) + '</td><td class="num">' + fmtMoney(r.t.carriedIn) + '</td>' +
           '<td class="num"><strong>' + fmtMoney(r.owing) + '</strong></td><td>' + r.late + '</td>' +
           '<td>' + (r.t.email ? escapeHtml(r.t.email) : '<span style="color:var(--danger);">none</span>') + '</td></tr>';
-      }).join('') || '<tr><td colspan="7" style="color:var(--muted);">Nobody owes rent for ' + escapeHtml(opsMonth()) + '.</td></tr>';
+      }).join('') || '<tr><td colspan="6" style="color:var(--muted);">Nobody owes rent for ' + escapeHtml(opsMonth()) + '.</td></tr>';
 
       var byB = {};
       var units = unitLookup();
@@ -4619,7 +4666,7 @@
         document.getElementById('yearEndBody').innerHTML = rows.map(function(r) {
           return '<tr><td>' + escapeHtml(r.property) + '</td><td>' + escapeHtml(r.month) + '</td><td class="num">' + fmtMoney(r.income) + '</td><td class="num">' + fmtMoney(r.expenses) +
             '</td><td class="num">' + fmtMoney(r.net) + '</td><td class="num">' + fmtMoney(r.mgmtFee) + '</td><td class="num">' + fmtMoney(r.hstOnMgmt) + '</td></tr>';
-        }).join('') || '<tr><td colspan="7" style="color:var(--muted);">No published statements for ' + escapeHtml(d.year) + '.</td></tr>';
+        }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No published statements for ' + escapeHtml(d.year) + '.</td></tr>';
       }).getYearEnd(y);
     }
 
