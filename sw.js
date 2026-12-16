@@ -1,5 +1,5 @@
 // Keeps the app window loading fast and available to install. Data is never cached: every call goes to Apps Script.
-const CACHE = 'altira-shell-v1';
+const CACHE = 'altira-shell-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
