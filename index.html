@@ -2448,6 +2448,17 @@
       scheduleFinancials();
     }
 
+    // Share of what is owed (collected + still open) that has come in. Whole numbers that add to 100; never shows 100% while money is open.
+    function pctSplit(collected, open) {
+      collected = Math.max(0, collected || 0); open = Math.max(0, open || 0);
+      var total = collected + open;
+      if (total < 0.005) return null;
+      var c = Math.round(collected / total * 100);
+      if (open > 0.004 && c > 99) c = 99;
+      if (collected > 0.004 && c < 1) c = 1;
+      return { c: c, o: 100 - c };
+    }
+
     function renderKpis() {
       var units = adminData.units || [];
       var tenants = (adminData.tenants || []).filter(function(t) { return t.status !== 'Past'; });
@@ -2456,11 +2467,14 @@
       var collected = tenants.reduce(function(s, t) { return s + (t.paidAmount || 0); }, 0);
       var balance = tenants.reduce(function(s, t) { return s + (t.balance || 0) + (t.carriedIn || 0); }, 0);
 
+      var split = pctSplit(collected, balance);
+      var subC = split ? '<div style="font-size:13px; color:var(--muted); margin-top:2px;">' + split.c + '% collected</div>' : '';
+      var subO = split ? '<div style="font-size:13px; color:var(--muted); margin-top:2px;">' + split.o + '% still open</div>' : '';
       document.getElementById('kpiRow').innerHTML =
         '<div class="kpi-card"><div class="kpi-label">Properties</div><div class="kpi-val">' + (adminData.buildings || []).length + '</div></div>' +
         '<div class="kpi-card"><div class="kpi-label">Rooms Occupied</div><div class="kpi-val">' + occRooms + ' / ' + totalRooms + '</div></div>' +
-        '<div class="kpi-card"><div class="kpi-label">Collected (' + escapeHtml(adminData.billingMonth) + ')</div><div class="kpi-val">' + fmtMoney(collected) + '</div></div>' +
-        '<div class="kpi-card"><div class="kpi-label">Open Balance</div><div class="kpi-val" style="color:var(--danger);">' + fmtMoney(balance) + '</div></div>';
+        '<div class="kpi-card"><div class="kpi-label">Collected (' + escapeHtml(adminData.billingMonth) + ')</div><div class="kpi-val">' + fmtMoney(collected) + '</div>' + subC + '</div>' +
+        '<div class="kpi-card"><div class="kpi-label">Open Balance</div><div class="kpi-val" style="color:var(--danger);">' + fmtMoney(balance) + '</div>' + subO + '</div>';
     }
 
     function monthLabelClient(ym) {
@@ -2577,6 +2591,9 @@
       var hdr = document.getElementById('propHeader');
       if (sel && hdr) {
         var jsSel = escapeJs(sel.building);
+        var selSplit = pctSplit(sel.collected, sel.openBalance);
+        var selC = selSplit ? '<br><small style="color:var(--muted);">' + selSplit.c + '% collected</small>' : '';
+        var selO = selSplit ? '<br><small style="color:var(--muted);">' + selSplit.o + '% still open</small>' : '';
         hdr.innerHTML = '<div class="section-head" style="margin-bottom:0;">' +
           '<h3 style="margin:0; font-size:16px;">' + escapeHtml(sel.building) + '</h3>' +
           '<div style="display:flex; flex-wrap:wrap; gap:6px;">' +
@@ -2586,8 +2603,8 @@
             '<button type="button" class="btn-danger" onclick="removeProperty(\'' + jsSel + '\')">Remove Property</button>' +
           '</div></div>' +
           '<div class="prop-header-stats">' +
-            '<div>Collected<br><strong>' + fmtMoney(sel.collected) + '</strong></div>' +
-            '<div>Open balance<br><strong style="color:var(--danger);">' + fmtMoney(sel.openBalance) + '</strong></div>' +
+            '<div>Collected<br><strong>' + fmtMoney(sel.collected) + '</strong>' + selC + '</div>' +
+            '<div>Open balance<br><strong style="color:var(--danger);">' + fmtMoney(sel.openBalance) + '</strong>' + selO + '</div>' +
             '<div>Rooms occupied<br><strong>' + sel.occupiedRooms + ' / ' + sel.totalRooms + '</strong></div>' +
             '<div>Vacant rooms<br><strong>' + sel.vacantRooms + '</strong></div>' +
           '</div>';
