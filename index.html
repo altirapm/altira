@@ -3423,16 +3423,76 @@
         '<div style="padding:18px; color:var(--muted);">Rendering statement preview for <strong>' + escapeHtml(bldg) + '</strong> (' + escapeHtml(month) + ')...</div>';
       document.getElementById('previewModal').classList.remove('hidden');
 
-      serverRun().withSuccessHandler(function(res) {
-        // Shown in an iframe so the app's own table/cell styles cannot change how the statement looks.
-        var box = document.getElementById('previewContent');
-        box.innerHTML = '';
-        var frame = document.createElement('iframe');
-        frame.setAttribute('sandbox', '');
-        frame.style.cssText = 'width:100%; height:68vh; border:1px solid #cbd5e1; border-radius:6px; background:#fff;';
-        frame.srcdoc = (res && res.html) || '';
-        box.appendChild(frame);
-      }).getStatementPreviewHtml(month, bldg);
+      stmtNoteCtx = { month: month, bldg: bldg, notes: [], targets: [] };
+      serverRun().withSuccessHandler(function(res) { showStatementPreview(res); }).getStatementPreviewHtml(month, bldg);
+    }
+
+    var stmtNoteCtx = { month: '', bldg: '', notes: [], targets: [] };
+
+    // Draws the statement (in an iframe so the app's own table styles cannot change it) and the notes panel under it.
+    function showStatementPreview(res) {
+      res = res || {};
+      stmtNoteCtx.notes = res.notes || [];
+      stmtNoteCtx.targets = res.targets || [];
+      var box = document.getElementById('previewContent');
+      box.innerHTML = '';
+      var frame = document.createElement('iframe');
+      frame.setAttribute('sandbox', '');
+      frame.style.cssText = 'width:100%; height:56vh; border:1px solid #cbd5e1; border-radius:6px; background:#fff;';
+      frame.srcdoc = res.html || '';
+      box.appendChild(frame);
+      var panel = document.createElement('div');
+      panel.id = 'stmtNotesPanel';
+      panel.style.cssText = 'margin-top:12px; border:1px solid var(--border, #cbd5e1); border-radius:8px; padding:12px;';
+      box.appendChild(panel);
+      renderStmtNotesPanel();
+    }
+
+    function renderStmtNotesPanel() {
+      var p = document.getElementById('stmtNotesPanel');
+      if (!p) return;
+      var list = stmtNoteCtx.notes.map(function(n) {
+        return '<div style="display:flex; gap:8px; align-items:flex-start; padding:5px 0; border-bottom:1px solid var(--border, #e2e8f0);">' +
+          '<div style="min-width:22px; font-weight:700; color:#b08a4e;">' + (n.num ? n.num : '&bull;') + '</div>' +
+          '<div style="flex:1; font-size:13px;">' + (n.key === 'g' ? '' : '<b>' + escapeHtml(n.label) + ':</b> ') + escapeHtml(n.text) + '</div>' +
+          '<button type="button" class="btn-secondary" style="padding:2px 8px; font-size:12px;" onclick="removeStmtNote(\'' + escapeJs(n.id) + '\')">Remove</button></div>';
+      }).join('');
+      var groups = {}, order = [];
+      stmtNoteCtx.targets.forEach(function(t) { if (!groups[t.group]) { groups[t.group] = []; order.push(t.group); } groups[t.group].push(t); });
+      var opts = order.map(function(g) {
+        return '<optgroup label="' + escapeAttr(g) + '">' + groups[g].map(function(t) {
+          return '<option value="' + escapeAttr(t.key) + '">' + escapeHtml(t.label) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+      p.innerHTML =
+        '<div style="font-weight:700; margin-bottom:2px;">Notes for the owner</div>' +
+        '<div style="font-size:12px; color:var(--muted); margin-bottom:8px;">A note about a line puts a small number next to that line and the note at the bottom of the statement. Added notes appear in the published PDF.</div>' +
+        (list || '<div style="font-size:13px; color:var(--muted); padding:4px 0 8px;">No notes yet.</div>') +
+        '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:flex-start;">' +
+          '<select id="stmtNoteRef" style="flex:1; min-width:220px; max-width:420px;">' + opts + '</select>' +
+          '<textarea id="stmtNoteText" rows="2" maxlength="600" placeholder="e.g. Paid 6 months in advance: $12,000 covers Jan to Jun." style="flex:2; min-width:240px;"></textarea>' +
+          '<button type="button" class="btn-primary" id="stmtNoteBtn" onclick="addStmtNote()">Add note</button>' +
+        '</div>';
+    }
+
+    function addStmtNote() {
+      var ref = document.getElementById('stmtNoteRef').value;
+      var ta = document.getElementById('stmtNoteText');
+      var text = (ta.value || '').trim();
+      if (!text) { showToast('Type the note first.'); ta.focus(); return; }
+      var btn = document.getElementById('stmtNoteBtn');
+      btn.disabled = true; btn.textContent = 'Saving...';
+      serverRun()
+        .withSuccessHandler(function(res) { showStatementPreview(res); showToast('Note added.'); })
+        .withFailureHandler(function(err) { btn.disabled = false; btn.textContent = 'Add note'; showToast((err && err.message) || 'Could not save the note.'); })
+        .saveStatementNote(stmtNoteCtx.month, stmtNoteCtx.bldg, ref, text);
+    }
+
+    function removeStmtNote(id) {
+      if (!confirm('Remove this note from the statement?')) return;
+      serverRun()
+        .withSuccessHandler(function(res) { showStatementPreview(res); showToast('Note removed.'); })
+        .deleteStatementNote(stmtNoteCtx.month, stmtNoteCtx.bldg, id);
     }
 
     function publishFromModal() {
