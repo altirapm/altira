@@ -2510,6 +2510,9 @@
     }
 
     // "Needs attention": what is waiting for you, at the top of the Properties tab. Each line opens the right screen.
+    // The lists in Needs attention start closed. If you open one it stays open when the screen refreshes.
+    var attnOpen = { owing: false, stmt: false };
+
     function renderAttention() {
       var box = document.getElementById('attnBox');
       if (!box || !adminData) return;
@@ -2534,7 +2537,7 @@
           var n4Count = owing.filter(function(o) { return reminderInfo(o.t).n4Due; }).length;
           var offNote = (adminData.reminders && adminData.reminders.settings && adminData.reminders.settings.on === false)
             ? '<div style="margin:0 0 4px; font-size:11px; color:var(--muted);">Automatic reminder emails are switched off (turn on with the REMINDERS script property).</div>' : '';
-          rows.push('<div class="attn-row"><span class="attn-n">' + owing.length + '</span><details style="flex:1;"' + (n4Count ? ' open' : '') + '><summary>tenant' + (owing.length === 1 ? '' : 's') +
+          rows.push('<div class="attn-row"><span class="attn-n">' + owing.length + '</span><details style="flex:1;" ontoggle="attnOpen.owing = this.open;"' + (attnOpen.owing ? ' open' : '') + '><summary>tenant' + (owing.length === 1 ? '' : 's') +
             ' with rent owing for ' + escapeHtml(month) + ' (' + fmtMoney(total) + ' in total)' +
             (n4Count ? ' &mdash; <span style="color:var(--danger); font-weight:700;">' + n4Count + ' need' + (n4Count === 1 ? 's' : '') + ' an N4 notice</span>' : '') + ' &mdash; <a class="tenant-link">show who</a></summary>' +
             '<div class="attn-list">' + offNote + owing.map(function(o) {
@@ -2549,7 +2552,7 @@
       var due = statementsDue();
       if (due.length) {
         var late = due.filter(function(d) { return d.left < 0; }).length;
-        rows.push('<div class="attn-row"><span class="attn-n">' + due.length + '</span><details style="flex:1;"' + (late ? ' open' : '') + '><summary>statement' + (due.length === 1 ? '' : 's') +
+        rows.push('<div class="attn-row"><span class="attn-n">' + due.length + '</span><details style="flex:1;" ontoggle="attnOpen.stmt = this.open;"' + (attnOpen.stmt ? ' open' : '') + '><summary>statement' + (due.length === 1 ? '' : 's') +
           ' to publish' + (late ? ' (<span style="color:var(--danger);">' + late + ' late</span>)' : '') + ' &mdash; <a class="tenant-link">show which</a></summary>' +
           '<div class="attn-list">' + due.map(function(d) {
             var when = d.left > 1 ? 'due ' + escapeHtml(d.dateLabel) + ' (in ' + d.left + ' days)' : d.left === 1 ? 'due tomorrow (' + escapeHtml(d.dateLabel) + ')' :
