@@ -491,6 +491,7 @@
           <button id="tab-reports" class="tab-btn" onclick="switchTab('reports')">Reports</button>
           <button id="tab-leases" class="tab-btn" onclick="switchTab('leases')">Leases</button>
           <button id="tab-maintenance" class="tab-btn" onclick="switchTab('maintenance')">Maintenance</button>
+          <button id="tab-parking" class="tab-btn" onclick="switchTab('parking')">Parking</button>
           <button id="tab-time" class="tab-btn" onclick="switchTab('time')">Time Clock</button>
           <button id="tab-tutorials" class="tab-btn" onclick="switchTab('tutorials')">Tutorials</button>
           <button id="tab-chat" class="tab-btn" onclick="switchTab('chat')">Team Chat<span id="chatStar" class="chat-star hidden" title="New messages"> &#9733;</span></button>
@@ -907,6 +908,17 @@
           </div>
         </div>
 
+        <div id="pane-parking" class="hidden">
+          <div class="section-head"><h2>Parking <span id="parkCount" style="font-weight:400; color:var(--muted); font-size:14px;"></span></h2></div>
+          <div class="panel">
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Everyone with a parking spot. The plate or description comes from the tenant's profile: click a name to open it and fill it in.</div>
+            <div style="overflow-x:auto;"><table>
+              <thead><tr><th>Property</th><th>Unit</th><th>Tenant</th><th>Car license plate / description</th><th>Email</th><th>Phone</th></tr></thead>
+              <tbody id="parkBody"><tr><td colspan="6" style="color:var(--muted);">Loading...</td></tr></tbody>
+            </table></div>
+          </div>
+        </div>
+
         <div id="pane-time" class="hidden">
           <div class="section-head"><h2>Time Clock</h2></div>
           <div class="panel">
@@ -1123,6 +1135,7 @@
             <div class="field"><label>Phone</label><input id="tpPhone" type="text" /></div>
             <div class="field"><label>Email</label><input id="tpEmail" type="email" /></div>
             <div class="field"><label>Date of Birth</label><input id="tpDob" type="date" /></div>
+            <div class="field"><label>Car license plate / description</label><input id="tpVehicle" type="text" maxlength="200" placeholder="e.g. ABCD 123, grey Honda Civic" /></div>
             <div class="field"><label>Lease Type</label><input id="tpLeaseType" type="text" list="tpLeaseTypeList" /></div>
             <div class="field"><label>Base Monthly Rent ($)</label><input id="tpRent" type="number" step="0.01" /></div>
             <div class="field"><label>Last Month Deposit ($)</label><input id="tpDeposit" type="number" step="0.01" /></div>
@@ -1829,17 +1842,43 @@
     function renderTutorialsTab() { tutRenderList(); }
 
     function switchTab(tabName) {
-      ['properties', 'building', 'directory', 'etransfer', 'reports', 'leases', 'maintenance', 'time', 'tutorials', 'chat'].forEach(function(t) {
+      ['properties', 'building', 'directory', 'etransfer', 'reports', 'leases', 'maintenance', 'parking', 'time', 'tutorials', 'chat'].forEach(function(t) {
         document.getElementById('tab-' + t).classList.toggle('active', t === tabName);
         document.getElementById('pane-' + t).classList.toggle('hidden', t !== tabName);
       });
       if (tabName === 'building') renderBuildingInfoTab();
       if (tabName === 'directory') renderDirectoryTab();
       if (tabName === 'etransfer') loadETransfers();
+      if (tabName === 'parking') loadParkingTab();
       if (tabName === 'time') loadTimeTab();
       if (tabName === 'chat') markChatRead();
       if (tabName === 'tutorials') renderTutorialsTab(); else tutStop();
       if (tabName === 'reports' || tabName === 'leases' || tabName === 'maintenance') loadOps();
+    }
+
+    function loadParkingTab() {
+      var body = document.getElementById('parkBody');
+      serverRun()
+        .withSuccessHandler(function(list) { renderParkingTab(list || []); })
+        .withFailureHandler(function(err) {
+          body.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Could not load: ' + escapeHtml((err && err.message) || err) + '</td></tr>';
+        })
+        .getParkingList();
+    }
+
+    function renderParkingTab(list) {
+      document.getElementById('parkCount').textContent = list.length ? '(' + list.length + ' spot' + (list.length === 1 ? '' : 's') + ')' : '';
+      document.getElementById('parkBody').innerHTML = list.map(function(r) {
+        return '<tr>' +
+          '<td>' + escapeHtml(r.building) + '</td>' +
+          '<td>' + escapeHtml(r.unitNumber) + '</td>' +
+          '<td><a class="tenant-link" onclick="openTenantProfile(\'' + escapeJs(r.id) + '\')">' + escapeHtml(r.name) + '</a>' +
+            (r.status && r.status !== 'Active' ? ' <span class="pill pill-doc">' + escapeHtml(r.status) + '</span>' : '') + '</td>' +
+          '<td>' + (r.vehicle ? escapeHtml(r.vehicle) : '<span style="color:var(--muted);">Not entered yet</span>') + '</td>' +
+          '<td>' + escapeHtml(r.email) + '</td>' +
+          '<td>' + escapeHtml(r.phone) + '</td>' +
+        '</tr>';
+      }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No tenants have a parking spot.</td></tr>';
     }
 
     function handleTopTenantSearch() {
@@ -2389,6 +2428,7 @@
       document.getElementById('tpPhone').value = p.phone || '';
       document.getElementById('tpEmail').value = p.email || '';
       document.getElementById('tpDob').value = p.dob || '';
+      document.getElementById('tpVehicle').value = p.vehicle || '';
       document.getElementById('tpLeaseType').value = p.leaseType || '';
       document.getElementById('tpRent').value = p.rent || 0;
       document.getElementById('tpDeposit').value = p.deposit || 0;
@@ -2435,6 +2475,7 @@
         phone: document.getElementById('tpPhone').value.trim(),
         email: document.getElementById('tpEmail').value.trim(),
         dob: document.getElementById('tpDob').value,
+        vehicle: document.getElementById('tpVehicle').value.trim(),
         leaseType: document.getElementById('tpLeaseType').value.trim(),
         monthlyRent: Number(document.getElementById('tpRent').value) || 0,
         lastMonthDeposit: Number(document.getElementById('tpDeposit').value) || 0,
@@ -2449,6 +2490,7 @@
           btn.textContent = 'Save Details';
           renderTenantProfile(p);
           refreshCurrentView();
+          if (!document.getElementById('pane-parking').classList.contains('hidden')) loadParkingTab();
           showToast('Tenant details saved.');
         })
         .withFailureHandler(function(err) {
