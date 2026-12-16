@@ -350,6 +350,15 @@
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-head h3 { margin: 0; font-size: 15px; color: var(--navy); }
+
+    /* progress + busy feedback */
+    #netBar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 99999; overflow: hidden; display: none; background: rgba(201,162,39,.25); }
+    #netBar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 35%; background: #c9a227; animation: netslide 1s ease-in-out infinite; }
+    @keyframes netslide { 0% { left: -35%; } 100% { left: 100%; } }
+    #netPill { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 99999; display: none; background: #16294d; color: #fff; font-size: 13px; padding: 7px 14px; border-radius: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+    button.btn-busy { cursor: wait !important; opacity: .75; position: relative; }
+    button.btn-busy::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: netspin .7s linear infinite; }
+    @keyframes netspin { to { transform: rotate(360deg); } }
     .toast {
       position: fixed;
       bottom: 18px;
@@ -1299,6 +1308,8 @@
     </div>
   </div>
 
+  <div id="netBar"></div>
+  <div id="netPill">Working... the server can take a few seconds</div>
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -1331,7 +1342,48 @@
     function hasServer() {
       return !!(typeof google !== 'undefined' && google.script && google.script.run) || !!window.ALTIRA_API_URL;
     }
+    // Busy feedback: a bar across the top while the server works, and the clicked button shows a spinner and is
+    // locked until the answer comes back (so a second click cannot save something twice).
+    var netPending = 0, netPillTimer = null, lastClick = null;
+    document.addEventListener('click', function(e) {
+      var b = e.target && e.target.closest ? e.target.closest('button') : null;
+      lastClick = b ? { el: b, t: Date.now() } : null;
+    }, true);
+    function netStart() {
+      netPending++;
+      document.getElementById('netBar').style.display = 'block';
+      if (!netPillTimer) netPillTimer = setTimeout(function() { if (netPending > 0) document.getElementById('netPill').style.display = 'block'; }, 1500);
+    }
+    function netEnd() {
+      netPending = Math.max(0, netPending - 1);
+      if (netPending === 0) {
+        document.getElementById('netBar').style.display = 'none';
+        document.getElementById('netPill').style.display = 'none';
+        clearTimeout(netPillTimer); netPillTimer = null;
+      }
+    }
+    function busyButton() {
+      if (!lastClick || Date.now() - lastClick.t > 400) return null;
+      var b = lastClick.el;
+      if (!b || b.dataset.keepEnabled) return null;
+      if (!b._busyN) { b._busyN = 0; b._wasDisabled = b.disabled; }
+      b._busyN++; b.disabled = true; b.classList.add('btn-busy');
+      return b;
+    }
+    function busyDone(b) {
+      if (!b) return;
+      b._busyN = Math.max(0, (b._busyN || 1) - 1);
+      if (b._busyN === 0) { b.classList.remove('btn-busy'); if (!b._wasDisabled) b.disabled = false; }
+    }
     function callServer(name, args, ok, onFail) {
+      var busyBtn = busyButton();
+      netStart();
+      var ok0 = ok, fail0 = onFail;
+      ok = function(r) { netEnd(); busyDone(busyBtn); if (ok0) ok0(r); };
+      onFail = function(e) { netEnd(); busyDone(busyBtn); fail0(e); };
+      return callServer0(name, args, ok, onFail);
+    }
+    function callServer0(name, args, ok, onFail) {
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         var runner = google.script.run.withFailureHandler(onFail);
         if (ok) runner = runner.withSuccessHandler(ok);
@@ -2549,7 +2601,10 @@
         document.getElementById('unitExpNotes').value = '';
         renderAllAdmin();
         showToast(wholeBuilding ? 'Saved building expense.' : 'Saved expense for Unit ' + activeFinUnit.unitNumber + '.');
-        loadFinancials();
+        if (d && d.financials && d.financials.property === selectedBuilding && d.financials.month === month) {
+          financialsReqId++;
+          renderFinancials(d.financials.data, selectedBuilding, month);
+        } else { loadFinancials(); }
       }).addExpenseEntry(payload);
     }
 
