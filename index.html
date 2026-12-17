@@ -1364,6 +1364,15 @@
             <option value="Month-to-Month"></option>
             <option value="Sublease"></option>
           </datalist>
+          <h4 style="margin:14px 0 2px;">Cosigner / guarantor</h4>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">If an email is entered, the guarantor is copied on the second (firm) rent reminder.</div>
+          <div class="form-grid">
+            <div class="field"><label>Name</label><input id="tpGName" type="text" maxlength="120" /></div>
+            <div class="field"><label>Relationship to tenant</label><input id="tpGRel" type="text" maxlength="80" list="tpGRelList" placeholder="e.g. Parent" /></div>
+            <div class="field"><label>Email</label><input id="tpGEmail" type="email" maxlength="160" /></div>
+            <div class="field"><label>Phone number</label><input id="tpGPhone" type="text" maxlength="40" /></div>
+          </div>
+          <datalist id="tpGRelList"><option value="Parent"></option><option value="Guardian"></option><option value="Sibling"></option><option value="Relative"></option><option value="Friend"></option><option value="Employer"></option></datalist>
           <div class="field"><label>Notes</label><textarea id="tpNotes" rows="2"></textarea></div>
           <button id="tpSaveBtn" class="btn-primary" onclick="saveTenantProfile()">Save Details</button>
         </div>
@@ -3174,6 +3183,11 @@
       document.getElementById('tpLeaseType').value = p.leaseType || '';
       document.getElementById('tpRent').value = p.rent || 0;
       document.getElementById('tpDeposit').value = p.deposit || 0;
+      var g = p.guarantor || {};
+      document.getElementById('tpGName').value = g.name || '';
+      document.getElementById('tpGRel').value = g.relationship || '';
+      document.getElementById('tpGEmail').value = g.email || '';
+      document.getElementById('tpGPhone').value = g.phone || '';
       document.getElementById('tpNotes').value = p.notes || '';
 
       var docs = p.docs || [];
@@ -3221,6 +3235,12 @@
         leaseType: document.getElementById('tpLeaseType').value.trim(),
         monthlyRent: Number(document.getElementById('tpRent').value) || 0,
         lastMonthDeposit: Number(document.getElementById('tpDeposit').value) || 0,
+        guarantor: {
+          name: document.getElementById('tpGName').value.trim(),
+          relationship: document.getElementById('tpGRel').value.trim(),
+          email: document.getElementById('tpGEmail').value.trim(),
+          phone: document.getElementById('tpGPhone').value.trim()
+        },
         notes: document.getElementById('tpNotes').value.trim()
       };
       if (!payload.fullName) return alert('Name is required.');
