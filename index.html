@@ -2244,7 +2244,8 @@
 
     function renderParkingTab(res) {
       var list = res.rows || [], lots = res.lots || [];
-      document.getElementById('parkCount').textContent = list.length ? '(' + list.length + ' spot' + (list.length === 1 ? '' : 's') + ' in use)' : '';
+      var totalSpots = lots.reduce(function(s, l) { return s + (Number(l.spots) || 0); }, 0);
+      document.getElementById('parkCount').textContent = (list.length || totalSpots) ? '(' + list.reduce(function(s, r) { return s + (r.spots || 1); }, 0) + ' of ' + totalSpots + ' spots in use)' : '';
       document.getElementById('parkLots').innerHTML = lots.map(function(l) {
         if (l.spots === 0 && l.used === 0) {
           return '<div style="border:1px dashed var(--border); border-radius:8px; padding:6px 12px; font-size:13px; opacity:.75;">' +
@@ -2274,7 +2275,7 @@
           : '<span style="color:var(--muted); font-size:12px;">with rent</span>';
         return head + '<tr>' +
           '<td>' + unitCell + '</td>' +
-          '<td>' + nameCell + (r.status && r.status !== 'Active' ? ' <span class="pill pill-doc">' + escapeHtml(r.status) + '</span>' : '') + '</td>' +
+          '<td>' + nameCell + (r.spots > 1 ? ' <span class="pill pill-doc">' + r.spots + ' spaces</span>' : '') + (r.status && r.status !== 'Active' ? ' <span class="pill pill-doc">' + escapeHtml(r.status) + '</span>' : '') + '</td>' +
           '<td>' + (r.vehicle ? escapeHtml(r.vehicle) : (r.id ? '<span style="color:var(--muted);">Not entered yet</span>' : '')) + '</td>' +
           '<td>' + escapeHtml(r.email) + '</td>' +
           '<td>' + escapeHtml(r.phone) + '</td>' +
@@ -2913,6 +2914,7 @@
               '<input type="checkbox" ' + (hasPark ? 'checked' : '') + ' onchange="toggleParking(\'' + safeTid + '\', \'' + safeUid + '\', this.checked, this)" />' +
               '<span>' + (hasPark ? (t.parkingAt ? fmtMoney(parkFeeShown) + ' (paid there)' : '+' + fmtMoney(parkFeeShown)) : '$0.00') + '</span>' +
             '</label>' +
+            (hasPark ? '<div><select style="margin-top:5px; font-size:12px;" title="How many parking spaces this tenant pays for" onchange="setParkingSpaces(\'' + safeTid + '\', this.value, this)">' + [1, 2, 3, 4].map(function(n) { return '<option value="' + n + '"' + (Number(t.parkingSpots || 1) === n ? ' selected' : '') + '>' + n + ' space' + (n === 1 ? '' : 's') + '</option>'; }).join('') + '</select></div>' : '') +
             (hasPark && (adminData.buildings || []).length > 1
               ? '<div><select style="margin-top:5px; font-size:12px; max-width:190px;" title="Where this tenant parks. If it is another property, they pay the parking there and it shows on that property\'s statement." onchange="setParkingBuilding(\'' + safeTid + '\', this.value, this)">' + parkOpts + '</select></div>'
               : '') +
@@ -3361,6 +3363,24 @@
           alert('Could not update parking: ' + ((err && err.message) || err));
         })
         .toggleTenantParking(tenantId, unitId, checked, month);
+    }
+
+    function setParkingSpaces(tenantId, spots, selEl) {
+      var month = document.getElementById('monthInput').value || getCurrentYearMonth();
+      if (selEl) selEl.disabled = true;
+      serverRun()
+        .withSuccessHandler(function(d) {
+          if (d) adminData = d;
+          renderAllAdmin();
+          if (!document.getElementById('pane-parking').classList.contains('hidden')) loadParkingTab();
+          showToast(spots + ' parking space' + (Number(spots) === 1 ? '' : 's') + ' saved.');
+        })
+        .withFailureHandler(function(err) {
+          if (selEl) selEl.disabled = false;
+          showToast((err && err.message) || 'Could not change the parking spaces.');
+          renderAllAdmin();
+        })
+        .setTenantParkingSpots(tenantId, spots, month);
     }
 
     function setParkingBuilding(tenantId, building, selEl) {
