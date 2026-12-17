@@ -4431,6 +4431,16 @@
     function paidDatesNote(t) {   // small grey line under the balance: when the money arrived
       var txt = '';
       if (t.prepaid) txt = (t.lastMonthRent ? "Last month's rent paid" : 'Paid in advance') + (t.prepaidOn ? ' on ' + shortDay(t.prepaidOn) : '');
+      else if (t.paidItems && t.paidItems.length) {
+        var seenI = {}, parts = [];
+        t.paidItems.forEach(function(p) {
+          var k = p.date + '|' + (p.method || '');
+          if (seenI[k]) return;
+          seenI[k] = 1;
+          parts.push(shortDay(p.date) + (p.method ? ' ' + p.method : ''));
+        });
+        txt = 'Paid ' + parts.join(', ');
+      }
       else if (t.paidDates && t.paidDates.length) {
         var seen = {}, days = [];
         t.paidDates.forEach(function(d) { if (!seen[d]) { seen[d] = 1; days.push(shortDay(d)); } });
