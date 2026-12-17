@@ -2246,10 +2246,15 @@
       var list = res.rows || [], lots = res.lots || [];
       document.getElementById('parkCount').textContent = list.length ? '(' + list.length + ' spot' + (list.length === 1 ? '' : 's') + ' in use)' : '';
       document.getElementById('parkLots').innerHTML = lots.map(function(l) {
+        if (l.spots === 0 && l.used === 0) {
+          return '<div style="border:1px dashed var(--border); border-radius:8px; padding:6px 12px; font-size:13px; opacity:.75;">' +
+            '<b>' + escapeHtml(l.building) + '</b><br><span style="color:var(--muted); font-weight:700;">No parking</span></div>';
+        }
         var over = l.used > l.spots, full = l.used === l.spots;
+        var txt = l.spots === 0 ? 'No parking here, but ' + l.used + ' car' + (l.used === 1 ? ' is' : 's are') + ' listed' : l.used + ' of ' + l.spots + ' spots' + (over ? ' (over!)' : '');
         return '<div style="border:1px solid ' + (over ? 'var(--danger)' : 'var(--border)') + '; border-radius:8px; padding:6px 12px; font-size:13px;">' +
           '<b>' + escapeHtml(l.building) + '</b><br><span style="color:' + (over ? 'var(--danger)' : (full ? 'var(--muted)' : 'var(--green-text)')) + '; font-weight:700;">' +
-          l.used + ' of ' + l.spots + ' spots' + (over ? ' (over!)' : '') + '</span></div>';
+          txt + '</span></div>';
       }).join('');
       var lastBld = null;
       document.getElementById('parkBody').innerHTML = list.map(function(r) {
@@ -2893,7 +2898,7 @@
         var hasPark = !!t.hasParking || Number(t.parkingFee || 0) > 0;
         var parkAmt = hasPark && !t.parkingAt ? (Number(t.parkingFee || 0) > 0 ? Number(t.parkingFee) : 75) : 0;
         var parkFeeShown = t.parkingAt ? Number(t.parkingOffsiteFee || 75) : parkAmt;
-        var parkOpts = '<option value="">Parks here</option>' + (adminData.buildings || []).filter(function(b) { return b.building !== unitObj.building; }).map(function(b) {
+        var parkOpts = '<option value="">Parks here</option>' + (adminData.buildings || []).filter(function(b) { return b.building !== unitObj.building && b.parkingSpots !== 0; }).map(function(b) {
           return '<option value="' + escapeAttr(b.building) + '"' + (t.parkingAt === b.building ? ' selected' : '') + '>Parks at ' + escapeHtml(b.building) + '</option>';
         }).join('');
         var combinedRent = (t.status === 'Sublease') ? 0 : (Number(t.rent || 0) + parkAmt);
@@ -2967,7 +2972,8 @@
         }).join('');
         return '<tr><td>' + (isAdmin ? '<a class="tenant-link" onclick="openOiPayer(\'' + escapeJs(p.id) + '\')">' + escapeHtml(p.name) + '</a>' : escapeHtml(p.name)) + (p.notes ? '<div style="font-size:12px; color:var(--muted);">' + escapeHtml(p.notes) + '</div>' : '') + '</td>' +
           '<td>' + escapeHtml(p.description) + '</td><td class="num">' + fmtMoney(p.monthly) + '</td><td class="num">' + fmtMoney(p.received) + entries + '</td><td>' + status + '</td>' +
-          '<td>' + (ended ? '' : '<button class="btn-green" onclick="openOiPay(\'' + escapeJs(p.id) + '\')">Record payment</button>') + '</td></tr>';
+          '<td>' + (ended ? '' : '<button class="btn-green" onclick="openOiPay(\'' + escapeJs(p.id) + '\')">Record payment</button> ') +
+            (isAdmin ? '<button class="btn-secondary" onclick="openOiPayer(\'' + escapeJs(p.id) + '\')">Edit</button> <button class="btn-danger" onclick="deleteOiPayer(\'' + escapeJs(p.id) + '\')">Delete</button>' : '') + '</td></tr>';
       }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No parking or other payers for this property.' + (isAdmin ? ' Use "+ Add payer".' : '') + '</td></tr>';
     }
 
@@ -2992,6 +2998,18 @@
       serverRun().withSuccessHandler(function(d) { oiData = d; closeModal('oiPayerModal'); renderOtherIncome(); showToast('Saved.'); })
         .withFailureHandler(function(err) { alert((err && err.message) || err); })
         .saveOtherIncomePayer(payload);
+    }
+
+    function deleteOiPayer(id) {
+      var p = ((oiData && oiData.payers) || []).filter(function(x) { return x.id === id; })[0];
+      if (!p) return;
+      var msg = 'Delete ' + p.name + ' (' + p.description + ') from Other income?\n\nPayments already recorded stay in your books and past statements do not change.';
+      if (p.tenantId) msg += '\n\nThis parking is linked to a tenant, so their parking at this property will be switched off too.';
+      msg += '\n\nIf they only stopped paying, use Edit and set the status to Ended instead.';
+      if (!confirm(msg)) return;
+      serverRun().withSuccessHandler(function(d) { oiData = d; renderOtherIncome(); refreshCurrentView(); showToast('Deleted.'); })
+        .withFailureHandler(function(err) { alert((err && err.message) || err); })
+        .deleteOtherIncomePayer(id, document.getElementById('monthInput').value || getCurrentYearMonth());
     }
 
     function openOiPay(id) {
