@@ -1071,6 +1071,7 @@
                 <div class="field"><label>Expense category</label><input id="woCategory" type="text" value="Repairs &amp; Maintenance" /></div>
                 <div class="field"><label>Invoice / receipt (optional)</label><input id="woReceipt" type="file" /></div>
               </div>
+              <label style="display:flex; gap:8px; align-items:center; font-size:13px; margin:2px 0 10px; cursor:pointer;"><input type="checkbox" id="woAltira" style="width:auto;" /> Paid to Altira (work Altira did)</label>
               <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">The cost is added to Expenses for that month and property, so it shows on the owner statement if the statement is published afterward.</div>
               <button class="btn-primary" onclick="submitCompleteWorkOrder()">Mark complete</button>
               <button class="btn-secondary" onclick="document.getElementById('woCompleteBox').classList.add('hidden')">Cancel</button>
@@ -1258,6 +1259,7 @@
       <div class="field"><label>Category</label><select id="eeCategory"></select></div>
       <div class="field"><label>Amount ($)</label><input id="eeAmount" type="number" step="0.01" /></div>
       <div class="field"><label>Notes (what was done, shown on the owner statement)</label><input id="eeNotes" type="text" /></div>
+      <label style="display:flex; gap:8px; align-items:center; font-size:13px; margin:2px 0 10px; cursor:pointer;"><input type="checkbox" id="eeAltira" style="width:auto;" /> Paid to Altira (work Altira did)</label>
       <div style="display:flex; gap:8px;">
         <button class="btn-primary" onclick="saveExpenseEdit()">Save</button>
         <button class="btn-secondary" style="color:var(--danger);" onclick="deleteExpenseRow(eeId)">Delete</button>
@@ -1466,6 +1468,7 @@
           <label>Notes</label>
           <input id="unitExpNotes" type="text" />
         </div>
+        <label style="display:flex; gap:8px; align-items:center; font-size:13px; margin:2px 0 10px; cursor:pointer;"><input type="checkbox" id="unitExpAltira" style="width:auto;" /> Paid to Altira (work Altira did)</label>
         <button class="btn-primary" onclick="submitUnitExpense()">Save Expense</button>
       </div>
 
@@ -2682,9 +2685,9 @@
       if (!currentUser || currentUser.role !== 'admin') return '';
       var yr = String((adminData && adminData.billingMonth) || '').slice(0, 4);
       var d = earnData && earnData.year === yr ? earnData : null;
-      return '<div class="kpi-card" title="Management fees plus tenant finding fees collected in ' + escapeHtml(yr) + ', before HST."><div class="kpi-label">Altira earned (' + escapeHtml(yr) + ')</div>' +
+      return '<div class="kpi-card" title="Management fees, tenant finding fees and work done by Altira, collected in ' + escapeHtml(yr) + ', before HST."><div class="kpi-label">Altira earned (' + escapeHtml(yr) + ')</div>' +
         '<div class="kpi-val" style="color:var(--green-text);">' + (d ? fmtMoney(d.total) : '...') + '</div>' +
-        (d ? '<div style="font-size:13px; color:var(--muted); margin-top:2px;">Mgmt ' + fmtMoney(d.mgmtFees) + ' &bull; Finding ' + fmtMoney(d.findingFees) + '</div>' +
+        (d ? '<div style="font-size:13px; color:var(--muted); margin-top:2px;">Mgmt ' + fmtMoney(d.mgmtFees) + ' &bull; Finding ' + fmtMoney(d.findingFees) + (d.workFees ? ' &bull; Work ' + fmtMoney(d.workFees) : '') + '</div>' +
              '<div style="font-size:11px; color:var(--muted);">' + fmtMoney(d.hst) + ' HST not included</div>' : '') + '</div>';
     }
     function loadAltiraEarnings() {
@@ -3137,12 +3140,14 @@
       }).join('');
       document.getElementById('eeAmount').value = e.amount;
       document.getElementById('eeNotes').value = e.notes || '';
+      document.getElementById('eeAltira').checked = !!e.paidToAltira;
       document.getElementById('expEditModal').classList.remove('hidden');
     }
 
     function saveExpenseEdit() {
       var payload = { id: eeId, unitId: document.getElementById('eeUnit').value, category: document.getElementById('eeCategory').value,
-        amount: document.getElementById('eeAmount').value, notes: document.getElementById('eeNotes').value };
+        amount: document.getElementById('eeAmount').value, notes: document.getElementById('eeNotes').value,
+        paidToAltira: document.getElementById('eeAltira').checked };
       if (!(Number(payload.amount) > 0)) { showToast('Enter the amount.'); return; }
       serverRun().withSuccessHandler(function() { closeModal('expEditModal'); showToast('Expense updated.'); loadFinancials(); })
         .withFailureHandler(function(err) { alert((err && err.message) || err); })
@@ -3207,7 +3212,7 @@
         return '<tr>' +
           '<td>' + escapeHtml(e.category) + '</td>' +
           '<td>' + escapeHtml(e.scope) + '</td>' +
-          '<td>' + escapeHtml(e.notes) + '</td>' +
+          '<td>' + escapeHtml(e.notes) + (e.paidToAltira ? ' <span class="pill pill-doc" title="Work done by Altira. Counted in Altira earned.">Altira</span>' : '') + '</td>' +
           '<td class="num">' + fmtMoney(e.amount) + '</td>' +
           '<td style="white-space:nowrap;"><a href="#" onclick="openExpenseEdit(\'' + escapeJs(e.id) + '\'); return false;">Edit</a> &middot; <a href="#" style="color:var(--danger);" onclick="deleteExpenseRow(\'' + escapeJs(e.id) + '\'); return false;">Delete</a></td>' +
         '</tr>';
@@ -3540,12 +3545,14 @@
         unitId: wholeBuilding ? '' : activeFinUnit.unitId,
         category: document.getElementById('unitExpCategory').value,
         amount: Number(document.getElementById('unitExpAmount').value) || 0,
-        notes: document.getElementById('unitExpNotes').value.trim()
+        notes: document.getElementById('unitExpNotes').value.trim(),
+        paidToAltira: document.getElementById('unitExpAltira').checked
       };
       serverRun().withSuccessHandler(function(d) {
         if (d) adminData = d;
         document.getElementById('unitExpAmount').value = '';
         document.getElementById('unitExpNotes').value = '';
+        document.getElementById('unitExpAltira').checked = false;
         renderAllAdmin();
         var newId = d && d.newExpenseId;
         var savedMsg = wholeBuilding ? 'Saved building expense.' : 'Saved expense for Unit ' + activeFinUnit.unitNumber + '.';
@@ -4991,12 +4998,13 @@
       document.getElementById('woCost').value = '';
       document.getElementById('woDate').value = new Date().toISOString().slice(0, 10);
       document.getElementById('woReceipt').value = '';
+      document.getElementById('woAltira').checked = false;
       document.getElementById('woCompleteBox').classList.remove('hidden');
     }
 
     function submitCompleteWorkOrder() {
       var opts = { cost: document.getElementById('woCost').value, completedDate: document.getElementById('woDate').value,
-        category: document.getElementById('woCategory').value.trim() };
+        category: document.getElementById('woCategory').value.trim(), paidToAltira: document.getElementById('woAltira').checked };
       var file = document.getElementById('woReceipt').files[0];
       function send(fileObj) {
         serverRun().withSuccessHandler(function(list) {
