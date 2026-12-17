@@ -1281,6 +1281,20 @@
     </div>
   </div>
 
+  <div id="parkLotModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-head">
+        <h3>Parking spots: <span id="plName"></span></h3>
+        <button class="btn-secondary" onclick="closeModal('parkLotModal')">Cancel</button>
+      </div>
+      <div class="field"><label>Total spots at this property</label><input id="plSpots" type="number" min="0" max="40" step="1" /></div>
+      <div class="field"><label>Unavailable right now</label><input id="plOut" type="number" min="0" max="40" step="1" /></div>
+      <div class="field"><label>Reason (optional)</label><input id="plNote" type="text" maxlength="80" placeholder="e.g. Blocked by construction" /></div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">Set total spots to 0 if the property has no parking. Unavailable spots are not counted as free.</div>
+      <button class="btn-primary" onclick="saveParkLot()">Save</button>
+    </div>
+  </div>
+
   <div id="oiPayModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:440px;">
       <div class="modal-head">
@@ -2242,20 +2256,51 @@
         .getParkingList(month);
     }
 
+    var parkLotsData = [], parkLotIdx = -1;
+    function openParkLot(idx) {
+      var l = parkLotsData[idx];
+      if (!l) return;
+      parkLotIdx = idx;
+      document.getElementById('plName').textContent = l.building;
+      document.getElementById('plSpots').value = l.spots;
+      document.getElementById('plOut').value = l.unavailable || 0;
+      document.getElementById('plNote').value = l.note || '';
+      document.getElementById('parkLotModal').classList.remove('hidden');
+    }
+    function saveParkLot() {
+      var l = parkLotsData[parkLotIdx];
+      if (!l) return;
+      var month = document.getElementById('monthInput').value || getCurrentYearMonth();
+      serverRun().withSuccessHandler(function(res) {
+        closeModal('parkLotModal');
+        if (res) renderParkingTab(res);
+        refreshCurrentView();
+        showToast('Parking spots saved.');
+      }).withFailureHandler(function(err) { alert((err && err.message) || err); })
+        .saveParkingLot(l.building, document.getElementById('plSpots').value, document.getElementById('plOut').value, document.getElementById('plNote').value, month);
+    }
+
     function renderParkingTab(res) {
       var list = res.rows || [], lots = res.lots || [];
-      var totalSpots = lots.reduce(function(s, l) { return s + (Number(l.spots) || 0); }, 0);
-      document.getElementById('parkCount').textContent = (list.length || totalSpots) ? '(' + list.reduce(function(s, r) { return s + (r.spots || 1); }, 0) + ' of ' + totalSpots + ' spots in use)' : '';
-      document.getElementById('parkLots').innerHTML = lots.map(function(l) {
+      parkLotsData = lots;
+      var isAdm = currentUser && currentUser.role === 'admin';
+      var avail = function(l) { return (Number(l.spots) || 0) - (Number(l.unavailable) || 0); };
+      var totalSpots = lots.reduce(function(s, l) { return s + avail(l); }, 0);
+      var totalOut = lots.reduce(function(s, l) { return s + (Number(l.unavailable) || 0); }, 0);
+      document.getElementById('parkCount').textContent = (list.length || totalSpots) ? '(' + list.reduce(function(s, r) { return s + (r.spots || 1); }, 0) + ' of ' + totalSpots + ' spots in use' + (totalOut ? ', ' + totalOut + ' unavailable' : '') + ')' : '';
+      document.getElementById('parkLots').innerHTML = lots.map(function(l, idx) {
+        var click = isAdm ? ' onclick="openParkLot(' + idx + ')" title="Click to change the spots"' : '';
+        var out = Number(l.unavailable) || 0, av = avail(l);
         if (l.spots === 0 && l.used === 0) {
-          return '<div style="border:1px dashed var(--border); border-radius:8px; padding:6px 12px; font-size:13px; opacity:.75;">' +
+          return '<div class="park-lot"' + click + ' style="' + (isAdm ? 'cursor:pointer; ' : '') + 'border:1px dashed var(--border); border-radius:8px; padding:6px 12px; font-size:13px; opacity:.75;">' +
             '<b>' + escapeHtml(l.building) + '</b><br><span style="color:var(--muted); font-weight:700;">No parking</span></div>';
         }
-        var over = l.used > l.spots, full = l.used === l.spots;
-        var txt = l.spots === 0 ? 'No parking here, but ' + l.used + ' car' + (l.used === 1 ? ' is' : 's are') + ' listed' : l.used + ' of ' + l.spots + ' spots' + (over ? ' (over!)' : '');
-        return '<div style="border:1px solid ' + (over ? 'var(--danger)' : 'var(--border)') + '; border-radius:8px; padding:6px 12px; font-size:13px;">' +
+        var over = l.used > av, full = l.used === av;
+        var txt = av <= 0 && l.spots === 0 ? 'No parking here, but ' + l.used + ' car' + (l.used === 1 ? ' is' : 's are') + ' listed' : l.used + ' of ' + av + ' spots' + (over ? ' (over!)' : '');
+        return '<div class="park-lot"' + click + ' style="' + (isAdm ? 'cursor:pointer; ' : '') + 'border:1px solid ' + (over ? 'var(--danger)' : 'var(--border)') + '; border-radius:8px; padding:6px 12px; font-size:13px;">' +
           '<b>' + escapeHtml(l.building) + '</b><br><span style="color:' + (over ? 'var(--danger)' : (full ? 'var(--muted)' : 'var(--green-text)')) + '; font-weight:700;">' +
-          txt + '</span></div>';
+          txt + '</span>' +
+          (out ? '<br><span style="font-size:11px; color:var(--muted);">' + out + ' of ' + l.spots + ' unavailable' + (l.note ? ': ' + escapeHtml(l.note) : '') + '</span>' : '') + '</div>';
       }).join('');
       var lastBld = null;
       document.getElementById('parkBody').innerHTML = list.map(function(r) {
