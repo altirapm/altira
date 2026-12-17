@@ -2861,10 +2861,14 @@
         var safeUid = escapeJs(u.unitId);
         return '<div class="unit-card ' + (isAct ? 'active-unit' : '') + '" onclick="selectUnit(\'' + safeUid + '\')">' +
           '<div class="unit-card-title">Unit ' + escapeHtml(u.unitNumber) + ' <span style="font-weight:400; color:var(--muted);">(' + escapeHtml(u.unitId) + ')</span></div>' +
-          '<div class="unit-card-sub">' + u.occupiedRooms + '/' + u.totalRooms + ' occupied • Collected ' + fmtMoney(u.collected) + '</div>' +
+          (u.notManaged
+            ? '<div class="unit-card-sub"><span class="pill pill-doc">Not managed</span> ' + escapeHtml(u.notManaged) + '</div>'
+            : '<div class="unit-card-sub">' + u.occupiedRooms + '/' + u.totalRooms + ' occupied • Collected ' + fmtMoney(u.collected) + '</div>') +
           '<div class="unit-card-actions" onclick="event.stopPropagation();">' +
-            '<button type="button" class="btn-secondary" onclick="adjustRooms(\'' + safeUid + '\', ' + (u.totalRooms - 1) + ')">-</button>' +
-            '<button type="button" class="btn-secondary" onclick="adjustRooms(\'' + safeUid + '\', ' + (u.totalRooms + 1) + ')">+</button>' +
+            (u.notManaged ? '' :
+              '<button type="button" class="btn-secondary" onclick="adjustRooms(\'' + safeUid + '\', ' + (u.totalRooms - 1) + ')">-</button>' +
+              '<button type="button" class="btn-secondary" onclick="adjustRooms(\'' + safeUid + '\', ' + (u.totalRooms + 1) + ')">+</button>') +
+            (currentUser && currentUser.role === 'admin' ? ' <a href="#" style="font-size:12px;" onclick="setUnitNotManaged(\'' + safeUid + '\'); return false;">' + (u.notManaged ? 'Edit' : 'Not managed?') + '</a>' : '') +
           '</div>' +
         '</div>';
       }).join('');
@@ -3398,6 +3402,19 @@
           renderAllAdmin();
         })
         .setTenantParkingBuilding(tenantId, building, month);
+    }
+
+    function setUnitNotManaged(unitId) {
+      var u = (adminData.units || []).find(function(x) { return x.unitId === unitId; });
+      var r = prompt('Why is this unit not managed by Altira?\nThis is shown on the owner statement (for example: Managed by owner, Managed by another company, Under maintenance).\n\nLeave it empty to manage the unit normally again.', (u && u.notManaged) || '');
+      if (r === null) return;
+      var month = document.getElementById('monthInput').value || getCurrentYearMonth();
+      serverRun().withSuccessHandler(function(d) {
+        if (d) adminData = d;
+        renderAllAdmin();
+        showToast(String(r).trim() ? 'Unit marked as not managed.' : 'Unit is managed again.');
+      }).withFailureHandler(function(err) { alert((err && err.message) || err); })
+        .setUnitNotManaged(unitId, r, month);
     }
 
     function adjustRooms(unitId, nextRooms) {
