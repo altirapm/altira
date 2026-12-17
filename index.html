@@ -2626,7 +2626,33 @@
         '<div class="kpi-card"><div class="kpi-label">Properties</div><div class="kpi-val">' + (adminData.buildings || []).length + '</div></div>' +
         '<div class="kpi-card"><div class="kpi-label">Rooms Occupied</div><div class="kpi-val">' + occRooms + ' / ' + totalRooms + '</div></div>' +
         '<div class="kpi-card"><div class="kpi-label">Collected (' + escapeHtml(adminData.billingMonth) + ')</div><div class="kpi-val">' + fmtMoney(collected) + '</div>' + subC + '</div>' +
-        '<div class="kpi-card"><div class="kpi-label">Open Balance</div><div class="kpi-val" style="color:var(--danger);">' + fmtMoney(balance) + '</div>' + subO + '</div>';
+        '<div class="kpi-card"><div class="kpi-label">Open Balance</div><div class="kpi-val" style="color:var(--danger);">' + fmtMoney(balance) + '</div>' + subO + '</div>' +
+        earnedCardHtml();
+      loadAltiraEarnings();
+    }
+
+    // Admin only: management + finding fees collected this calendar year.
+    var earnData = null, earnAt = 0, earnBusy = false;
+    function earnedCardHtml() {
+      if (!currentUser || currentUser.role !== 'admin') return '';
+      var yr = String((adminData && adminData.billingMonth) || '').slice(0, 4);
+      var d = earnData && earnData.year === yr ? earnData : null;
+      return '<div class="kpi-card" title="Management fees plus tenant finding fees collected in ' + escapeHtml(yr) + ', before HST."><div class="kpi-label">Altira earned (' + escapeHtml(yr) + ')</div>' +
+        '<div class="kpi-val" style="color:var(--green-text);">' + (d ? fmtMoney(d.total) : '...') + '</div>' +
+        (d ? '<div style="font-size:13px; color:var(--muted); margin-top:2px;">Mgmt ' + fmtMoney(d.mgmtFees) + ' &bull; Finding ' + fmtMoney(d.findingFees) + '</div>' +
+             '<div style="font-size:11px; color:var(--muted);">' + fmtMoney(d.hst) + ' HST not included</div>' : '') + '</div>';
+    }
+    function loadAltiraEarnings() {
+      if (!currentUser || currentUser.role !== 'admin' || earnBusy || !adminData) return;
+      var yr = String(adminData.billingMonth || '').slice(0, 4);
+      if (!yr) return;
+      if (earnData && earnData.year === yr && Date.now() - earnAt < 180000) return;
+      earnBusy = true;
+      serverRun().withSuccessHandler(function(d) {
+        earnBusy = false;
+        if (d) { earnData = d; earnAt = Date.now(); renderKpis(); }
+      }).withFailureHandler(function() { earnBusy = false; earnAt = Date.now(); })
+        .getAltiraEarnings(yr);
     }
 
     function monthLabelClient(ym) {
