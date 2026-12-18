@@ -1367,6 +1367,7 @@
               </select>
             </div>
             <div class="field"><label>Move-In Date</label><input id="tpMoveIn" type="date" /></div>
+            <div class="field"><label>Show on statements from (optional)</label><input id="tpStartMonth" type="month" title="Leave empty normally. The month this tenant first appears on the owner statement, with the first and last month and the tenant finding fee. Use it when the move-in month was already published." /></div>
             <div class="field"><label>Phone</label><input id="tpPhone" type="text" /></div>
             <div class="field"><label>Email</label><input id="tpEmail" type="email" /></div>
             <div class="field"><label>Date of Birth</label><input id="tpDob" type="date" /></div>
@@ -3276,6 +3277,8 @@
       document.getElementById('tpName').value = p.name || '';
       document.getElementById('tpStatus').value = p.status || 'Active';
       document.getElementById('tpMoveIn').value = p.moveInDate || '';
+      document.getElementById('tpStartMonth').value = p.statementStart || '';
+      tpOrig = { moveIn: p.moveInDate || '', unitId: p.unitId || '' };
       document.getElementById('tpPhone').value = p.phone || '';
       document.getElementById('tpEmail').value = p.email || '';
       document.getElementById('tpDob').value = p.dob || '';
@@ -3320,7 +3323,28 @@
       }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No payment history yet.</td></tr>';
     }
 
+    var tpOrig = { moveIn: '', unitId: '' };
+
+    // If the month of this move-in date is already published for the property, offer to start the tenant on the next statement.
+    function askPublishedStart(moveIn, unitId, done) {
+      if (!moveIn || typeof done !== 'function') return done && done('');
+      serverRun().withSuccessHandler(function(r) {
+        if (r && r.published && confirm('The ' + r.month + ' statement for this property is already published.\n\nShow this tenant (first and last month, tenant finding fee) on the ' + r.next + ' statement instead?\n\nOK = start on ' + r.next + '. Cancel = ' + r.month + ' (you will need to publish it again).')) done(r.next);
+        else done('');
+      }).withFailureHandler(function() { done(''); })
+        .checkMoveInPublished(moveIn, unitId);
+    }
+
     function saveTenantProfile() {
+      var moveIn = document.getElementById('tpMoveIn').value;
+      var startNow = document.getElementById('tpStartMonth').value;
+      if (moveIn && moveIn !== tpOrig.moveIn && !startNow) {
+        askPublishedStart(moveIn, tpOrig.unitId, function(next) { saveTenantProfileNow(next); });
+      } else saveTenantProfileNow('');
+    }
+
+    function saveTenantProfileNow(autoStart) {
+      if (autoStart) document.getElementById('tpStartMonth').value = autoStart;
       var btn = document.getElementById('tpSaveBtn');
       var payload = {
         tenantId: profileTid,
@@ -3328,6 +3352,7 @@
         fullName: document.getElementById('tpName').value.trim(),
         status: document.getElementById('tpStatus').value,
         moveInDate: document.getElementById('tpMoveIn').value,
+        statementStart: document.getElementById('tpStartMonth').value,
         phone: document.getElementById('tpPhone').value.trim(),
         email: document.getElementById('tpEmail').value.trim(),
         dob: document.getElementById('tpDob').value,
@@ -4002,13 +4027,16 @@
       };
       if (!payload.fullName) return alert('Enter tenant name.');
 
-      serverRun().withSuccessHandler(function(d) {
-        if (d) adminData = d;
-        document.getElementById('ntHasParking').checked = false;
-        closeModal('addTenantModal');
-        renderAllAdmin();
-        showToast('Tenant added.');
-      }).addNewTenant(payload);
+      askPublishedStart(payload.moveInDate, payload.unitId, function(next) {
+        if (next) payload.statementStart = next;
+        serverRun().withSuccessHandler(function(d) {
+          if (d) adminData = d;
+          document.getElementById('ntHasParking').checked = false;
+          closeModal('addTenantModal');
+          renderAllAdmin();
+          showToast('Tenant added.' + (next ? ' They will appear on the ' + next + ' statement.' : ''));
+        }).addNewTenant(payload);
+      });
     }
 
     function populateContractorDropdown(selectId, tradeKeywords, currentVal) {
