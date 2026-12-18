@@ -580,6 +580,7 @@
         </div>
         <button id="loginSubmitBtn" type="submit" class="btn-primary" style="width:100%; padding:10px;">Sign In</button>
         <div id="loginError" class="error-msg"></div>
+        <div style="text-align:center; margin-top:10px;"><a href="#" onclick="showPinPanel('forgot'); return false;" style="font-size:12.5px; color:#c9a45c;">Forgot your PIN? (owners)</a></div>
         <div class="legal-note">
           This application is the property of <strong>Altira Property Manage Inc.</strong><br>
           Developed by Marwan Abou Chaker.
@@ -1194,6 +1195,7 @@
       </div>
 
       <div id="ownerView" class="hidden">
+        <div style="text-align:right; margin-bottom:6px;"><a href="#" onclick="showPinPanel('change'); return false;" style="font-size:12.5px;">Change my PIN</a></div>
         <div class="panel">
           <h3>Your properties</h3>
           <div id="ownerDashboard"><div style="color:var(--muted);">Loading...</div></div>
@@ -1286,6 +1288,22 @@
       <div class="field"><label>Notes (optional)</label><input id="oiNotes" type="text" /></div>
       <div class="field"><label>Status</label><select id="oiStatus"><option value="Active">Active</option><option value="Ended">Ended (stopped paying)</option></select></div>
       <button class="btn-primary" onclick="saveOiPayer()">Save</button>
+    </div>
+  </div>
+
+  <div id="pinModal" class="modal-backdrop hidden" style="z-index:9999;">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="modal-head">
+        <h3 id="pinTitle">Choose your PIN</h3>
+        <button id="pinCancel" class="btn-secondary" onclick="closePinPanel()">Cancel</button>
+      </div>
+      <div id="pinIntro" style="font-size:13px; color:var(--muted); margin-bottom:10px;"></div>
+      <div class="field" id="pinEmailRow"><label>Your email</label><input id="pinEmail" type="email" autocomplete="username" /></div>
+      <div class="field" id="pinCurRow"><label>Current PIN</label><input id="pinCur" type="password" autocomplete="current-password" /></div>
+      <div class="field" id="pinNewRow"><label>New PIN (at least 6 characters)</label><input id="pinNew" type="password" autocomplete="new-password" /></div>
+      <div class="field" id="pinNew2Row"><label>Type the new PIN again</label><input id="pinNew2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitPinPanel()" /></div>
+      <button id="pinGo" class="btn-primary" style="width:100%;" onclick="submitPinPanel()">Save</button>
+      <div id="pinMsg" class="error-msg" style="margin-top:8px;"></div>
     </div>
   </div>
 
@@ -1604,7 +1622,7 @@
     /* ---------- Server calls: adds the session token, handles expiry and errors ---------- */
 
     var SESSION_TOKEN = '';
-    var PUBLIC_SERVER_FUNCTIONS = { loginUser: true, getCompanyLogoSrc: true };
+    var PUBLIC_SERVER_FUNCTIONS = { loginUser: true, getCompanyLogoSrc: true, requestPinReset: true, completePinReset: true };
 
     /* Inside Apps Script the page uses google.script.run. As an installed app (GitHub Pages / Firebase) it sends the
        same calls to the Apps Script API address set in config.js (window.ALTIRA_API_URL). */
@@ -1930,6 +1948,104 @@
     }
 
 
+
+    /* ---------- Owner PIN: choose / change / forgot / reset link ---------- */
+    var RESET_LINK = /*__RESET__*/null;
+    var pinMode = '', pinSignedInWith = '';
+
+    function showPinPanel(mode, cur) {
+      pinMode = mode;
+      var g = function(i) { return document.getElementById(i); };
+      ['pinEmailRow', 'pinCurRow', 'pinNewRow', 'pinNew2Row'].forEach(function(i) { g(i).classList.add('hidden'); });
+      g('pinMsg').textContent = '';
+      ['pinCur', 'pinNew', 'pinNew2'].forEach(function(i) { g(i).value = ''; });
+      g('pinCancel').classList.remove('hidden');
+      g('pinGo').disabled = false;
+      if (mode === 'forgot') {
+        g('pinTitle').textContent = 'Forgot your PIN?';
+        g('pinIntro').textContent = 'Owners only. Type your email and we will send you a link to set a new PIN.';
+        g('pinEmailRow').classList.remove('hidden');
+        g('pinEmail').value = document.getElementById('loginEmail').value.trim();
+        g('pinGo').textContent = 'Email me the link';
+      } else if (mode === 'reset') {
+        g('pinTitle').textContent = 'Set your new PIN';
+        g('pinIntro').textContent = 'Choose a PIN with at least 6 characters. You will use it every time you sign in.';
+        g('pinNewRow').classList.remove('hidden'); g('pinNew2Row').classList.remove('hidden');
+        g('pinGo').textContent = 'Save my PIN';
+      } else {
+        var first = mode === 'first';
+        g('pinTitle').textContent = first ? 'Choose your own PIN' : 'Change my PIN';
+        g('pinIntro').textContent = first ? 'For your security, please choose your own PIN before you continue. At least 6 characters. The old PIN will stop working.' : 'Type your current PIN, then choose a new one (at least 6 characters).';
+        if (first) { pinSignedInWith = cur || ''; g('pinCancel').classList.add('hidden'); }
+        else g('pinCurRow').classList.remove('hidden');
+        g('pinNewRow').classList.remove('hidden'); g('pinNew2Row').classList.remove('hidden');
+        g('pinGo').textContent = 'Save my PIN';
+      }
+      g('pinModal').classList.remove('hidden');
+      setTimeout(function() { var f = mode === 'forgot' ? g('pinEmail') : (mode === 'change' ? g('pinCur') : g('pinNew')); if (f) f.focus(); }, 50);
+    }
+
+    function closePinPanel() {
+      document.getElementById('pinModal').classList.add('hidden');
+      if (pinMode === 'reset') { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    }
+
+    function submitPinPanel() {
+      var g = function(i) { return document.getElementById(i); };
+      var msg = g('pinMsg'), btn = g('pinGo');
+      msg.style.color = ''; msg.textContent = '';
+      if (pinMode === 'forgot') {
+        var em = g('pinEmail').value.trim();
+        if (!em) { msg.textContent = 'Please type your email.'; return; }
+        btn.disabled = true;
+        serverRun().withSuccessHandler(function(r) {
+          btn.disabled = false;
+          msg.style.color = '#16794a';
+          msg.textContent = (r && r.message) || 'If that email is on file, we have sent a link.';
+        }).withFailureHandler(function(e) { btn.disabled = false; msg.textContent = (e && e.message) || 'Could not send. Try again.'; })
+          .requestPinReset(em);
+        return;
+      }
+      var n1 = g('pinNew').value, n2 = g('pinNew2').value;
+      if (n1.length < 6) { msg.textContent = 'Your PIN must be at least 6 characters.'; return; }
+      if (n1 !== n2) { msg.textContent = 'The two PINs do not match.'; return; }
+      btn.disabled = true;
+      if (pinMode === 'reset') {
+        serverRun().withSuccessHandler(function(r) {
+          btn.disabled = false;
+          if (!r || !r.ok) { msg.textContent = (r && r.message) || 'Could not save.'; return; }
+          document.getElementById('loginEmail').value = RESET_LINK.email;
+          document.getElementById('loginPin').value = '';
+          try { history.replaceState(null, '', location.pathname); } catch (e) {}
+          RESET_LINK = null;
+          g('pinModal').classList.add('hidden');
+          showToast(r.message || 'Your new PIN is saved.');
+        }).withFailureHandler(function(e) { btn.disabled = false; msg.textContent = (e && e.message) || 'Could not save.'; })
+          .completePinReset(RESET_LINK.email, RESET_LINK.token, n1);
+        return;
+      }
+      var cur = pinMode === 'first' ? pinSignedInWith : g('pinCur').value;
+      if (!cur) { msg.textContent = 'Please type your current PIN.'; btn.disabled = false; return; }
+      serverRun().withSuccessHandler(function(r) {
+        btn.disabled = false;
+        g('pinModal').classList.add('hidden');
+        if (pinMode === 'first') { pinSignedInWith = ''; enterApp(currentUser); }
+        showToast('Your new PIN is saved.');
+      }).withFailureHandler(function(e) { btn.disabled = false; msg.textContent = (e && e.message) || 'Could not save.'; })
+        .setMyPin(cur, n1);
+    }
+
+    // Opened from the emailed link: ?reset=...&e=...
+    (function() {
+      try {
+        if (!RESET_LINK) {
+          var q = new URLSearchParams(location.search), t = q.get('reset'), e = (q.get('e') || '').trim().toLowerCase();
+          if (t && e && /^[A-Za-z0-9]{40,80}$/.test(t)) RESET_LINK = { token: t, email: e };
+        }
+        if (RESET_LINK) window.addEventListener('load', function() { setTimeout(function() { showPinPanel('reset'); }, 100); });
+      } catch (err) {}
+    })();
+
     function handleLogin(ev) {
       if (ev && ev.preventDefault) ev.preventDefault();
       var email = document.getElementById('loginEmail').value.trim();
@@ -1950,6 +2066,20 @@
           }
           currentUser = res;
           SESSION_TOKEN = res.token || '';
+          if (res.mustChangePin) { showPinPanel('first', pin); return; }
+          enterApp(res);
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.textContent = 'Sign In';
+          errEl.textContent = (err && err.message) ? err.message : 'Sign-in server error.';
+        })
+        .loginUser(email, pin);
+    }
+
+    function enterApp(res) {
+      var errEl = document.getElementById('loginError');
+      {
           var monthEl = document.getElementById('monthInput');
           if (monthEl && !monthEl.value) {
             monthEl.value = getCurrentYearMonth();
@@ -1978,13 +2108,7 @@
             document.getElementById('loginView').classList.remove('hidden');
             errEl.textContent = 'UI render error: ' + (renderErr && renderErr.message ? renderErr.message : renderErr);
           }
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.textContent = 'Sign In';
-          errEl.textContent = (err && err.message) ? err.message : 'Sign-in server error.';
-        })
-        .loginUser(email, pin);
+      }
     }
 
     function logout() {
