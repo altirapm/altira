@@ -967,6 +967,12 @@
             <button class="btn-secondary" id="etCheckBtn" onclick="checkETransfersNow()">Check email now</button>
           </div>
           <div id="etStatus" class="panel" style="font-size:13px;"></div>
+          <div class="panel hidden" id="hydroPanel">
+            <h3>Hydro bills <span id="hydroCount" style="color:var(--muted); font-weight:400;"></span></h3>
+            <div id="hydroStatus" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></div>
+            <div id="hydroReview"></div>
+            <div id="hydroRecent" style="font-size:13px;"></div>
+          </div>
           <div class="panel">
             <h3>Needs review <span id="etReviewCount" style="color:var(--muted); font-weight:400;"></span></h3>
             <div id="etReview"><div style="color:var(--muted);">Loading...</div></div>
@@ -4276,7 +4282,85 @@
 
     var etData = null;
 
+    var hydroData = null;
+
+    function loadHydro() {
+      serverRun()
+        .withSuccessHandler(function(d) { hydroData = d; renderHydro(); })
+        .withFailureHandler(function() { /* the e-Transfers tab still works without it */ })
+        .getHydroBills();
+    }
+
+    function hydroUnitOptions(selected) {
+      var pairs = ((hydroData && hydroData.pairs) || []).map(function(u) {
+        return '<option value="' + escapeAttr(u.id) + '"' + (u.id === selected ? ' selected' : '') + '>' + escapeHtml(u.name) + '</option>';
+      }).join('');
+      return '<option value="">Choose unit...</option>' + (pairs ? '<optgroup label="One bill for two units">' + pairs + '</optgroup>' : '') +
+        '<optgroup label="Single unit">' + ((hydroData && hydroData.units) || []).map(function(u) {
+          return '<option value="' + escapeAttr(u.id) + '">' + escapeHtml(u.name) + '</option>';
+        }).join('') + '</optgroup>';
+    }
+
+    function renderHydro() {
+      var d = hydroData, panel = document.getElementById('hydroPanel');
+      if (!d || !panel) return;
+      var review = d.review || [], recent = d.recent || [];
+      var badge = document.getElementById('tab-etransfer');
+      var etN = ((etData && etData.review) || []).length;
+      if (badge) badge.textContent = 'e-Transfers' + (etN + review.length ? ' (' + (etN + review.length) + ')' : '');
+      if (!review.length && !recent.length && !d.blockedFrom && !d.lastRun) { panel.classList.add('hidden'); return; }
+      panel.classList.remove('hidden');
+      document.getElementById('hydroCount').textContent = review.length ? '(' + review.length + ' to check)' : '';
+      var st = 'Last checked: ' + escapeHtml(d.lastRun || 'never');
+      if (d.blockedFrom) st += '<br><strong style="color:var(--danger);">Skipped a bill email from ' + escapeHtml(d.blockedFrom) +
+        ' because that sender is not on the HYDRO_SENDERS list (now: ' + escapeHtml(d.senders) + ').</strong>';
+      document.getElementById('hydroStatus').innerHTML = st;
+      document.getElementById('hydroReview').innerHTML = review.map(function(r) {
+        var id = escapeAttr(r.logId);
+        return '<div style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px;">' +
+          '<div><strong>' + (r.amount ? fmtMoney(r.amount) : 'Amount not read') + '</strong> for <strong>' + escapeHtml(r.address || 'unknown address') + '</strong>' +
+          (r.due ? ' due ' + escapeHtml(r.due) : '') + ' <span style="color:var(--muted);">(account ' + escapeHtml(r.account) + ')</span></div>' +
+          '<div style="color:var(--muted); font-size:12px; margin:4px 0 8px;">' + escapeHtml(r.note) + '</div>' +
+          '<div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">' +
+            '<select id="hyU_' + id + '">' + hydroUnitOptions(r.suggested) + '</select>' +
+            '<input type="month" id="hyM_' + id + '" value="' + escapeAttr(r.month || '') + '">' +
+            '<button class="btn-primary" onclick="resolveHydro(\'' + escapeJs(r.logId) + '\')">Add expense</button>' +
+            '<button class="btn-secondary" onclick="ignoreHydro(\'' + escapeJs(r.logId) + '\')">Ignore</button>' +
+          '</div></div>';
+      }).join('');
+      var shown = hydroShowAll ? recent : recent.slice(0, 15);
+      document.getElementById('hydroRecent').innerHTML = recent.length
+        ? '<div style="color:var(--muted); margin:6px 0 4px;">' + (hydroShowAll ? 'All bills read (' + recent.length + ')' : 'Recently read (newest ' + shown.length + ' of ' + recent.length + ')') + '</div>' + shown.map(function(r) {
+            return '<div style="padding:3px 0;">' + fmtMoney(r.amount) + ' ' + escapeHtml(r.unitName || r.address) +
+              (r.month ? ' <span style="color:var(--muted);">(' + escapeHtml(r.month) + ' statement)</span>' : '') +
+              ' <span style="color:var(--muted);">' + escapeHtml(r.status) + '</span></div>';
+          }).join('') +
+          (recent.length > 15 ? '<button class="btn-secondary" style="margin-top:8px;" onclick="toggleHydroAll()">' + (hydroShowAll ? 'Show fewer' : 'Show all (' + recent.length + ')') + '</button>' : '')
+        : '';
+    }
+
+    var hydroShowAll = false;
+    function toggleHydroAll() { hydroShowAll = !hydroShowAll; renderHydro(); }
+
+    function resolveHydro(logId) {
+      var unitId = (document.getElementById('hyU_' + logId) || {}).value;
+      var month = (document.getElementById('hyM_' + logId) || {}).value;
+      if (!unitId) { showToast('Choose the unit first.'); return; }
+      serverRun().withSuccessHandler(function(d) { hydroData = d; renderHydro(); showToast('Hydro expense added.'); })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not add it.'); })
+        .resolveHydroBill(logId, { unitId: unitId, month: month });
+    }
+
+    function ignoreHydro(logId) {
+      if (!confirm('Ignore this bill? No expense will be added.')) return;
+      var forget = confirm('Is this a property you do not manage?\n\nOK = skip this account every month from now on.\nCancel = ignore this one bill only.');
+      serverRun().withSuccessHandler(function(d) { hydroData = d; renderHydro(); })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not ignore it.'); })
+        .resolveHydroBill(logId, { mode: 'ignore', forget: forget });
+    }
+
     function loadETransfers() {
+      loadHydro();
       serverRun()
         .withSuccessHandler(function(d) { etData = d; renderETransfers(); })
         .withFailureHandler(function(err) {
@@ -4292,7 +4376,8 @@
       serverRun()
         .withSuccessHandler(function(s) {
           btn.disabled = false; btn.textContent = 'Check email now';
-          showToast('Checked: ' + (s.applied || 0) + ' applied, ' + (s.review || 0) + ' need review.');
+          var hy = s.hydro || {};
+          showToast('Checked: ' + (s.applied || 0) + ' payments applied, ' + (s.review || 0) + ' need review.' + (hy.scanned ? ' Hydro bills: ' + (hy.applied || 0) + ' added, ' + (hy.review || 0) + ' to check.' : ''));
           refreshCurrentView();
         })
         .withFailureHandler(function(err) {
@@ -4334,7 +4419,8 @@
       var review = etData.review || [];
       document.getElementById('etReviewCount').textContent = review.length ? '(' + review.length + ')' : '';
       var badge = document.getElementById('tab-etransfer');
-      if (badge) badge.textContent = 'e-Transfers' + (review.length ? ' (' + review.length + ')' : '');
+      var hyN = ((hydroData && hydroData.review) || []).length;
+      if (badge) badge.textContent = 'e-Transfers' + (review.length + hyN ? ' (' + (review.length + hyN) + ')' : '');
       renderAttention();
 
       document.getElementById('etReview').innerHTML = review.length ? review.map(function(r) {
