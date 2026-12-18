@@ -125,6 +125,18 @@
     }
 
     .legal-note { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .rl-sec { border:1px solid var(--border, #e2e8f0); border-radius:8px; margin-bottom:8px; padding:0 12px; }
+    .rl-sec summary { cursor:pointer; font-weight:700; padding:10px 0; color:#16294d; }
+    .rl-sec ul { margin:0 0 10px; padding-left:20px; font-size:13.5px; line-height:1.5; }
+    .rl-sec li { margin-bottom:5px; }
+    .rl-sec li.rl-hit { background:#fff3c4; border-radius:3px; }
+    @media print {
+      body > * { display:none !important; }
+      body > #rulesModal { display:block !important; position:static !important; background:none !important; }
+      #rulesModal .modal-head button, #rulesSearch { display:none !important; }
+      #rulesCard { box-shadow:none !important; max-width:none !important; max-height:none !important; overflow:visible !important; margin:0 !important; width:100% !important; }
+      .rl-sec { break-inside:avoid; }
+    }
     .app-footer { text-align: center; font-size: 11px; color: var(--muted); padding: 18px 0 8px; }
     .login-card h1 { margin: 0; font-size: 19px; color: var(--navy); }
     .login-card p.sub { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
@@ -1220,7 +1232,7 @@
           </div>
         </div>
       </div>
-      <div class="app-footer">Property of Altira Property Manage Inc. &bull; Developed by Marwan Abou Chaker</div>
+      <div class="app-footer">Property of Altira Property Manage Inc. &bull; Developed by Marwan Abou Chaker<span id="rulesLink" class="hidden"> &bull; <a href="#" onclick="openRules(); return false;">How the app works</a></span></div>
     </div>
   </div>
 
@@ -1304,6 +1316,32 @@
       <div class="field" id="pinNew2Row"><label>Type the new PIN again</label><input id="pinNew2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter') submitPinPanel()" /></div>
       <button id="pinGo" class="btn-primary" style="width:100%;" onclick="submitPinPanel()">Save</button>
       <div id="pinMsg" class="error-msg" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div id="rulesModal" class="modal-backdrop hidden" style="z-index:9000; align-items:flex-start; overflow:auto;">
+    <div class="modal-card" id="rulesCard" style="max-width:820px; width:94%; margin:30px auto; max-height:88vh; overflow-y:auto;">
+      <div class="modal-head">
+        <h3>How the app works</h3>
+        <span><button class="btn-secondary" onclick="window.print()">Print / save as PDF</button> <button class="btn-secondary" onclick="closeModal('rulesModal')">Close</button></span>
+      </div>
+      <div style="font-size:12.5px; color:var(--muted); margin-bottom:8px;">The rules the app follows. Type a word to find it. Last updated: December 18, 2026.</div>
+      <input id="rulesSearch" type="search" placeholder="Search the rules (e.g. hydro, parking, PIN)" oninput="filterRules()" style="width:100%; margin-bottom:10px; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;" />
+      <div id="rulesBody">
+      <details class="rl-sec" open><summary>Signing in and PINs</summary><ul><li>Staff and admins sign in with their email and PIN. Owners sign in with their email and PIN too, and only see their own properties and statements.</li><li>After 5 wrong PINs the email is locked for 15 minutes. A session stays signed in for 6 hours of use.</li><li>A new owner, or an owner whose PIN was just reset by an admin, must choose their own PIN (at least 6 characters, not an obvious one like 111111) before they can use anything. The old PIN stops working.</li><li>Owners can change their PIN any time from "Change my PIN" on their page.</li><li>"Forgot your PIN?" on the sign-in page emails the owner a link that works once and for 48 hours. A newer link replaces an older one. At most 3 links per hour per owner. The page gives the same answer whether or not the email exists.</li><li>Admin "Reset PIN" gives a random 6-digit PIN, shown once. PINs are stored scrambled (hashed), nobody can read them back.</li><li>The owner email only says "your PIN is the last 4 digits of your phone" when that is really true for that owner.</li></ul></details>
+      <details class="rl-sec" open><summary>Rent and payments</summary><ul><li>Each tenant has a monthly rent. Payments are recorded in the rent ledger by month. The balance is rent plus parking minus what was paid.</li><li>Money that arrives before the month it belongs to (early payment) is kept as prepaid and applied to that month. If a tenant is held back to a later statement, money that arrives earlier belongs to that later month.</li><li>Back rent (unpaid from earlier months) is tracked separately and shows on the statement as Paid or Outstanding. The last month's deposit is recorded as a deposit, not as rent.</li><li>The payment method is chosen after the paid date is entered.</li><li>A new tenant starts as unpaid for the month.</li></ul></details>
+      <details class="rl-sec" open><summary>e-Transfers (read from Gmail)</summary><ul><li>The app reads the altirapm@gmail.com inbox itself every 10 minutes (and when you press Check email). It only trusts senders listed in ETRANSFER_SENDERS.</li><li>A payment is applied automatically only when ALL of these are true: the sender is on the allowlist, exactly one tenant matches (by the name in the message, a name the app learned before, the sender name, and the property), the amount can be read and is above 0, the tenant still owes rent for that month, and the amount is not more than what is owed.</li><li>Anything else goes to Review with a suggested tenant and the reason: no match, more than one possible tenant, already paid (early payment or overpayment), or the amount is larger than the balance (possible back rent).</li><li>When you pick a tenant for a Review item, the app remembers that sender for next time.</li><li>Each e-Transfer is only used once (it is marked with the ETransfer-Processed label and logged). Any applied payment can be undone from the list.</li><li>Each property can have its own Rent_Email so the e-Transfer instructions show the right address.</li></ul></details>
+      <details class="rl-sec" open><summary>Hydro bills (read from Gmail)</summary><ul><li>Hydro Ottawa "Your bill is ready" emails are read on the same 10-minute check. Only senders on hydroottawa.com (or HYDRO_SENDERS) are trusted. Default search: from:hydroottawa newer_than:60d (HYDRO_QUERY, you set it shorter).</li><li>The bill's month is the month of the due date or automatic-withdrawal date. It is recorded as an expense charged to the owner, category Hydro Ottawa.</li><li>The unit is found from the service address. The bill is added automatically only when the address matches exactly one managed unit. Otherwise it goes to Needs review.</li><li>A bill is never counted twice: each bill is identified by account number + due date + amount.</li><li>A bill with zero or negative amount is ignored. "Ignore" in the review list drops a bill, and you can choose to remember that account as not ours.</li><li>Houses 1131, 1133, 1218, 1220, 2476 and 2478 get ONE bill for both units (A+B). Those bills always go to Needs review, with the pair suggested. When you approve, the expense is recorded on the first unit with a note like "1131 A+B: Hydro bill due …". The app does not remember the account for pairs.</li><li>On the statement, a shared bill shows as one merged Hydro cell (amount centred, not bold) for both units, and the Unit Total column splits it in half (an odd cent goes to the first unit).</li><li>Units not managed by Altira are greyed out and not counted as rooms.</li><li>Review items let you change the month before approving.</li><li>Still to be decided: when the statement for the bill's month is already published, the bill should go to the following month. For now bills are filed under the due-date month.</li></ul></details>
+      <details class="rl-sec" open><summary>Statements and publishing</summary><ul><li>Management fee = (rent collected + back rent collected + other income) x the property's rate (7% by default), plus HST (13% by default).</li><li>Tenant finding fee = the new tenants' first month of rent, plus HST.</li><li>A tenant shows as "new" on the statement for their move-in month. "Show on statements from" (Statement_Start_Month) moves that to a later month when the move-in month was already published.</li><li>Each property can have a statement due day. The app reminds staff before it.</li><li>Vacant rooms show as blank rows. Units not managed by Altira are greyed out with a watermark and are not counted as rooms.</li><li>Statement notes can be added to a line, and edited or deleted.</li><li>The utility breakdown lists gas, internet, water and hydro per unit. Shared hydro is merged (see Hydro).</li><li>Publishing saves a PDF in the Drive folder Altira_Published_Statements. Anyone who has the link can open that PDF (it is not behind the login).</li><li>When a statement is published, the owner gets an email (no dollar amounts, no PIN) with the sign-in link, unless the script property NOTIFY_OWNERS is set to off.</li></ul></details>
+      <details class="rl-sec" open><summary>Parking</summary><ul><li>The default price is $75 per space. A tenant can have 1 to 4 spaces. Their fee is price x spaces (2 spaces = $150).</li><li>The Parking tab shows each property's spots: total, unavailable right now (with a reason), and how many are used. Unavailable spots are not counted as free. Edit these by clicking the property.</li><li>Properties with no parking are set to 0 spots, and some are built in (for example 2417-2419 Carlsen, 2430 Clover, 2490 Clover, 2496 Clover). Others have a fixed number (2445, 2476 and 2478 Clover have 2).</li></ul></details>
+      <details class="rl-sec" open><summary>Tenant rent reminders</summary><ul><li>Reminders are OFF until the script property REMINDERS is set to on.</li><li>When on: a friendly email on day 3, a firm email on day 7, and from day 10 the tenant shows in Needs attention as "send N4 notice" (you record the N4 by hand). Days can be changed with REMINDER_DAY, REMINDER2_DAY and N4_DAY.</li><li>At most one email per tenant per run, one of each kind per month, 2 days apart. Tenants without an email are listed. The daily job runs about 8am. "Send reminders now" ignores the day rules.</li><li>Payment receipts to tenants are OFF until RECEIPTS is on.</li></ul></details>
+      <details class="rl-sec" open><summary>Other income and expenses</summary><ul><li>Other income (for example a parking rental by someone who is not a tenant) can be recorded per payer and month, with a date received and a method. It can be edited or deleted. It counts toward the management fee.</li><li>Expenses are charged to the owner by default. Work Altira did itself can be ticked "Paid to Altira"; that amount counts as money Altira earned.</li><li>The admin-only "Altira earned" box adds management fees and finding fees for the year, plus work paid to Altira. HST is kept apart because it is not Altira's money.</li></ul></details>
+      <details class="rl-sec" open><summary>Units not managed by Altira</summary><ul><li>A unit marked as managed by the owner (not by Altira) is greyed out with a watermark and is not counted as rooms.</li></ul></details>
+      <details class="rl-sec" open><summary>Time clock</summary><ul><li>Staff clock in and out. A shift still open after 16 hours is marked "Needs fixing" and is not paid until an admin sets the end time. Only admins change pay rates.</li></ul></details>
+      <details class="rl-sec" open><summary>Automatic jobs and backups</summary><ul><li>Every 10 minutes: read e-Transfer and Hydro emails (when the trigger is on).</li><li>Every day about 8am: tenant reminders (if on) and the staff summary email (STAFF_EMAIL).</li><li>Every Sunday about 3am: a full backup copy of the Google Sheet in the Drive folder Altira_Backups. The newest 8 are kept (BACKUP_KEEP). Admins can also press Back up now.</li><li>Lease ends are flagged 90 days ahead (LEASE_ALERT_DAYS).</li></ul></details>
+      <details class="rl-sec" open><summary>Script properties (settings)</summary><ul><li>ETRANSFER_SENDERS: who the e-Transfer emails may come from. ETRANSFER_QUERY: the Gmail search.</li><li>HYDRO_SENDERS, HYDRO_QUERY, HYDRO_PAIRS: hydro senders, search, and which houses share a bill.</li><li>NOTIFY_OWNERS=off: no emails to owners on publish. APP_URL: the app's web address used in emails and PIN links.</li><li>REMINDERS=on, RECEIPTS=on, REMINDER_DAY, REMINDER2_DAY, N4_DAY, PAYMENT_INSTRUCTIONS, STAFF_EMAIL, BACKUP_KEEP, LEASE_ALERT_DAYS, NO_PARKING.</li><li>Never put the CompanyCam token anywhere except the script properties.</li></ul></details>
+      </div>
+      <div id="rulesNone" class="hidden" style="color:var(--muted); padding:8px 0;">Nothing found.</div>
     </div>
   </div>
 
@@ -2046,6 +2084,28 @@
       } catch (err) {}
     })();
 
+
+    /* ---------- "How the app works" (staff and admins) ---------- */
+    function openRules() {
+      document.getElementById('rulesSearch').value = ''; filterRules();
+      document.getElementById('rulesModal').classList.remove('hidden');
+    }
+    function filterRules() {
+      var q = document.getElementById('rulesSearch').value.trim().toLowerCase(), any = false;
+      document.querySelectorAll('#rulesBody .rl-sec').forEach(function(sec) {
+        var hits = 0;
+        sec.querySelectorAll('li').forEach(function(li) {
+          var m = !q || li.textContent.toLowerCase().indexOf(q) !== -1 || sec.querySelector('summary').textContent.toLowerCase().indexOf(q) !== -1;
+          li.style.display = m ? '' : 'none';
+          li.classList.toggle('rl-hit', !!q && li.textContent.toLowerCase().indexOf(q) !== -1);
+          if (m) hits++;
+        });
+        sec.style.display = hits ? '' : 'none';
+        if (hits) { any = true; sec.open = true; }
+      });
+      document.getElementById('rulesNone').classList.toggle('hidden', any);
+    }
+
     function handleLogin(ev) {
       if (ev && ev.preventDefault) ev.preventDefault();
       var email = document.getElementById('loginEmail').value.trim();
@@ -2079,6 +2139,7 @@
 
     function enterApp(res) {
       var errEl = document.getElementById('loginError');
+      var rl = document.getElementById('rulesLink'); if (rl) rl.classList.toggle('hidden', res.role === 'owner');
       {
           var monthEl = document.getElementById('monthInput');
           if (monthEl && !monthEl.value) {
