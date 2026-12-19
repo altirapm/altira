@@ -2929,6 +2929,15 @@
       return { c: c, o: 100 - c };
     }
 
+    // Whole-number share of rooms that are occupied; never 100% while a room is vacant.
+    function occPct(occ, total) {
+      if (!total) return null;
+      var v = Math.round(occ / total * 100);
+      if (occ < total && v > 99) v = 99;
+      if (occ > 0 && v < 1) v = 1;
+      return v;
+    }
+
     function renderKpis() {
       var units = adminData.units || [];
       var tenants = (adminData.tenants || []).filter(function(t) { return t.status !== 'Past'; });
@@ -2942,7 +2951,7 @@
       var subO = split ? '<div style="font-size:13px; color:var(--muted); margin-top:2px;">' + split.o + '% still open</div>' : '';
       document.getElementById('kpiRow').innerHTML =
         '<div class="kpi-card"><div class="kpi-label">Properties</div><div class="kpi-val">' + (adminData.buildings || []).length + '</div></div>' +
-        '<div class="kpi-card"><div class="kpi-label">Rooms Occupied</div><div class="kpi-val">' + occRooms + ' / ' + totalRooms + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">Rooms Occupied</div><div class="kpi-val">' + occRooms + ' / ' + totalRooms + '</div>' + (totalRooms ? '<div style="font-size:13px; color:var(--muted); margin-top:2px;">' + occPct(occRooms, totalRooms) + '% occupied</div>' : '') + '</div>' +
         '<div class="kpi-card"><div class="kpi-label">Collected (' + escapeHtml(adminData.billingMonth) + ')</div><div class="kpi-val">' + fmtMoney(collected) + '</div>' + subC + '</div>' +
         '<div class="kpi-card"><div class="kpi-label">Open Balance</div><div class="kpi-val" style="color:var(--danger);">' + fmtMoney(balance) + '</div>' + subO + '</div>' +
         earnedCardHtml();
@@ -3104,7 +3113,7 @@
           '<div class="prop-header-stats">' +
             '<div>Collected<br><strong>' + fmtMoney(sel.collected) + '</strong>' + selC + '</div>' +
             '<div>Open balance<br><strong style="color:var(--danger);">' + fmtMoney(sel.openBalance) + '</strong>' + selO + '</div>' +
-            '<div>Rooms occupied<br><strong>' + sel.occupiedRooms + ' / ' + sel.totalRooms + '</strong></div>' +
+            '<div>Rooms occupied<br><strong>' + sel.occupiedRooms + ' / ' + sel.totalRooms + '</strong>' + (sel.totalRooms ? '<br><small style="color:var(--muted);">' + occPct(sel.occupiedRooms, sel.totalRooms) + '% occupied</small>' : '') + '</div>' +
             '<div>Vacant rooms<br><strong>' + sel.vacantRooms + '</strong></div>' +
           '</div>';
       }
