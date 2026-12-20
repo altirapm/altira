@@ -125,6 +125,8 @@
     }
 
     .legal-note { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .rep-sec > summary { cursor:pointer; font-weight:700; font-size:16px; color:#16294d; padding:2px 0; }
+    .rep-sec[open] > summary { margin-bottom:10px; }
     .rl-sec { border:1px solid var(--border, #e2e8f0); border-radius:8px; margin-bottom:8px; padding:0 12px; }
     .rl-sec summary { cursor:pointer; font-weight:700; padding:10px 0; color:#16294d; }
     .rl-sec ul { margin:0 0 10px; padding-left:20px; font-size:13.5px; line-height:1.5; }
@@ -1023,48 +1025,46 @@
           </div>
           <div id="opsStatus" class="panel" style="font-size:13px;"></div>
 
-          <div class="panel">
-            <div class="section-head"><h3>Rent outstanding</h3><button class="btn-secondary" onclick="exportOverdueCsv()">Download CSV</button></div>
+          <details class="panel rep-sec"><summary>Rent outstanding</summary>
+            <div class="section-head" style="justify-content:flex-end;"><button class="btn-secondary" onclick="exportOverdueCsv()">Download CSV</button></div>
             <div style="overflow-x:auto;"><table>
               <thead><tr><th>Tenant</th><th>Building / Unit</th><th class="num">This month</th><th class="num">Carried over</th><th class="num">Total owing</th><th>Days late</th><th>Email</th></tr></thead>
               <tbody id="overdueBody"></tbody></table></div>
-          </div>
+          </details>
 
-          <div class="panel">
-            <div class="section-head"><h3>Rent roll</h3><button class="btn-secondary" onclick="exportRentRollCsv()">Download CSV</button></div>
+          <details class="panel rep-sec"><summary>Rent roll</summary>
+            <div class="section-head" style="justify-content:flex-end;"><button class="btn-secondary" onclick="exportRentRollCsv()">Download CSV</button></div>
             <div style="overflow-x:auto;"><table>
               <thead><tr><th>Building</th><th class="num">Tenants</th><th class="num">Expected</th><th class="num">Collected</th><th class="num">Outstanding</th><th class="num">Collected %</th></tr></thead>
               <tbody id="rentRollBody"></tbody></table></div>
-          </div>
+          </details>
 
-          <div class="panel">
-            <div class="section-head"><h3>Last month deposits held</h3><button class="btn-secondary" onclick="exportDepositsCsv()">Download CSV</button></div>
+          <details class="panel rep-sec"><summary>Last month deposits held</summary>
+            <div class="section-head" style="justify-content:flex-end;"><button class="btn-secondary" onclick="exportDepositsCsv()">Download CSV</button></div>
             <div id="depositNote" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></div>
             <div style="overflow-x:auto;"><table>
               <thead><tr><th>Tenant</th><th>Building / Unit</th><th>Status</th><th>Move-in</th><th class="num">Deposit</th><th class="num">Interest estimate</th></tr></thead>
               <tbody id="depositBody"></tbody></table></div>
-          </div>
+          </details>
 
-          <div class="panel">
-            <div class="section-head"><h3>Year-end export</h3>
-              <div style="display:flex; gap:8px; align-items:center;">
+          <details class="panel rep-sec"><summary>Year-end report</summary>
+            <div class="section-head" style="justify-content:flex-end;">
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <select id="yearEndProp" onfocus="fillYearEndProps()"></select>
                 <input id="yearEndYear" type="number" min="2020" max="2100" style="width:90px;" />
-                <button class="btn-secondary" onclick="loadYearEnd()">Load</button>
+                <button class="btn-secondary" onclick="loadYearEnd()">Preview</button>
+                <button class="btn-secondary" onclick="downloadYearEndPdf()">Download PDF</button>
                 <button class="btn-secondary" onclick="exportYearEndCsv()">Download CSV</button>
               </div>
             </div>
-            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">From published statements. HST on the management fee is estimated from income and your rates.</div>
-            <div style="overflow-x:auto;"><table>
-              <thead><tr><th>Property</th><th>Month</th><th class="num">Rent income</th><th class="num">Expenses</th><th class="num">Net to owner</th><th class="num">Mgmt fee</th><th class="num">HST on fee</th></tr></thead>
-              <tbody id="yearEndBody"><tr><td colspan="6" style="color:var(--muted);">Choose a year and click Load.</td></tr></tbody></table></div>
-          </div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">One table per property: every month's utilities, expenses, management fees, rent and payable, with the year totals and back rent. It uses the same figures as each month's statement. Preview opens it like a statement; a full year can take about a minute.</div>
+          </details>
 
-          <div class="panel">
-            <h3>Activity log (latest 100)</h3>
+          <details class="panel rep-sec"><summary>Activity log (latest 100)</summary>
             <div style="overflow-x:auto; max-height:320px; overflow-y:auto;"><table>
               <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
               <tbody id="activityBody"></tbody></table></div>
-          </div>
+          </details>
         </div>
 
         <div id="pane-leases" class="hidden">
@@ -1358,6 +1358,7 @@
       <details class="rl-sec" open><summary>Hydro bills (read from Gmail)</summary><ul><li>Hydro Ottawa "Your bill is ready" emails are read on the same 10-minute check. Only senders on hydroottawa.com (or HYDRO_SENDERS) are trusted. Default search: from:hydroottawa newer_than:60d (HYDRO_QUERY, you set it shorter).</li><li>The bill's month is the month of the due date or automatic-withdrawal date, unless it is due after that property's statement day (Statement due day in Building Info). Then that month's statement is already done and the bill goes to the following month. When you add an expense (a hydro bill in the review box or any expense in Unit Expenses) for a month whose statement is already published, or a bill that is due after the statement day, the app asks whether to post it in the next month instead or keep it where it is. It is recorded as an expense charged to the owner, category Hydro Ottawa.</li><li>The same rule holds for every email bill (Hydro, Gas, Rogers, Water): a bill is added automatically only when its address names exactly one managed unit, or when the app already knows its account number. A bill with no unit number (for example just "2417 Carlsen Ave") always goes to Needs review. There you choose one unit, several units (one bill for several units) or, for Rogers, the whole building. The app remembers that choice for the account, so the next bill is added by itself the same way.</li><li>A bill is never counted twice: each bill is identified by account number + due date + amount.</li><li>A bill with zero or negative amount is ignored. In the review list, "Ignore this bill" drops one bill, and "Not ours: always skip" drops it and skips that account every month from now on.</li><li>Houses 1131, 1133, 1218, 1220, 2476 and 2478 get ONE bill for both units (A+B). The first bill from each account goes to Needs review, with the pair suggested. When you approve, the expense is recorded on the first unit with a note like "1131 A+B: Hydro bill due …". The same one-bill-for-several-units choice works for Enbridge gas and Rogers internet bills, and the statement merges those cells too. Once you approve it, the account is remembered as a shared bill and later bills are added the same way by themselves. In the review box the "One bill for two units" list offers every house that has two or more units, not only these six, so any other house can be handled the same way by hand (the six are only the ones held for review automatically; HYDRO_PAIRS changes that list).</li><li>On the statement, a shared bill shows as one merged Hydro cell (amount centred, not bold) for both units, and the Unit Total column splits it in half (an odd cent goes to the first unit).</li><li>Units not managed by Altira are greyed out and not counted as rooms.</li><li>Review items let you change the month before approving.</li></ul></details>
       <details class="rl-sec" open><summary>Rogers internet bills (read from the email)</summary><ul><li>Rogers "your bill is ready" emails (from rogers.com, or ROGERS_SENDERS) have no address, only a masked account number. The first bill of each account waits in the Utility bills box: choose the property (whole building) or the unit once, and the account is remembered. After that its bills are added automatically as category Rogers Internet.</li><li>The amount is the Current bill (a past-due balance is not added again). The date is the Payment date. The month follows the same statement-day rule as Hydro. Default search: from:rogers.com subject:"bill is ready" newer_than:10d (ROGERS_QUERY).</li><li>A Rogers account that is not a property (a phone, for example) can be dropped with "Not ours: always skip".</li></ul></details>
       <details class="rl-sec" open><summary>Owner payments (checked against the statement)</summary><ul><li>When an owner accepts the e-Transfer you sent, the bank's "has accepted your transfer" email, or "Your transfer to ... was successfully deposited" for owners with automatic deposit (from interac.ca, or OWNERPAY_SENDERS) is read on the same 10-minute check and listed in the e-Transfers tab under Owner payments sent.</li><li>The property and month come from your e-Transfer message, for example "Dec.2026 Payable for 2476 Clover". The amount is compared with the Net Payable of the newest statement published for that property and month. It shows Correct, TOO MUCH or TOO LITTLE (with the difference), "No published statement", or "Cannot tell which property" when the message names none.</li><li>If the name does not match the owner on file, a yellow warning shows. Only the amount you sent is checked, nothing is changed. If a statement is edited and published again, the newest one is used. Default search: from:payments.interac.ca with subject "has accepted your transfer" or "successfully deposited", newer_than:30d (OWNERPAY_QUERY).</li></ul></details>
+      <details class="rl-sec" open><summary>Year-end report</summary><ul><li>Operations tab, Year-end report: choose a property and a year, then Show, Download PDF or Download CSV. The table has one row per month: utilities (Hydro, Enbridge, Rogers, Water), expenses (bank fees, garbage removal, miscellaneous, management fee with HST), tenant finding fee, total rent and payable, then the year totals, Year Payable and the back rent table.</li><li>Every month uses the same figures as that month's statement. A month marked * was changed after its statement was published, so it differs from the published Net Payable. Back rent shows what was paid during the year and what was still outstanding at the end of the last month with activity.</li></ul></details>
       <details class="rl-sec" open><summary>Water bills (City of Ottawa email)</summary><ul><li>"Water Utility Bill" emails from the City of Ottawa (Wb-fe@ottawa.ca, or WATER_SENDERS) show the service address, account number, amount due and due date. The month follows the same statement-day rule as Hydro. Default search: from:ottawa.ca subject:"Water Utility Bill" newer_than:10d (WATER_QUERY).</li><li>The bill is usually for a whole house with no unit. The first bill of each account goes to the Utility bills box: choose one unit, or several (one bill for several units, for example 2419 A+B), and the account is remembered. Later bills are added automatically as category Water (City of Ottawa).</li><li>On the statement, a bill shared by several units shows as one merged Water cell, and the Unit Total column splits it evenly. In the editor, run testWaterReader to see what the app reads from the newest bill; nothing is saved.</li></ul></details>
       <details class="rl-sec" open><summary>Enbridge gas bills (read from the PDF)</summary><ul><li>Enbridge "eBill is ready" emails (from enbridgegas.com, or ENBRIDGE_SENDERS) carry a PDF with one bill per unit. The app reads the PDF (Google's own PDF reader; the Drive service must be switched on once) and takes the account number, service address, total and the date the money is withdrawn.</li><li>The address is read the way Enbridge writes it: "361 WHITBY AVE A UNIT 2" is unit A2, and "1044 SECORD AVE UNIT A" is unit A of 1044.</li><li>It works like Hydro: a bill is added as category Enbridge Ottawa (Gas) only when the address matches exactly one unit (after that the account number is remembered); the month is the withdrawal-date month unless it is after the property's statement day; unknown ones go to the review box with the same Ignore buttons. A bill is never counted twice.</li><li>If the reader cannot run (Drive service off, PDF unreadable) a red message appears in the Utility bills box. In the editor, run testEnbridgeReader to see what the app reads from the newest bill; nothing is saved.</li></ul></details>
       <details class="rl-sec" open><summary>Statements and publishing</summary><ul><li>Every expense that is not a utility (repairs and other; garbage removal and bank fees keep their own lines) is listed one by one in the Miscellaneous Expenses table on the statement, and shows as one "Miscellaneous" line in Expenses &amp; Management Fees, the same way utilities are combined.</li><li>Management fee = (rent collected + back rent collected + other income) x the property's rate (7% by default), plus HST (13% by default).</li><li>Tenant finding fee = the new tenants' first month of rent, plus HST.</li><li>A tenant shows as "new" on the statement for their move-in month. "Show on statements from" (Statement_Start_Month) moves that to a later month when the move-in month was already published.</li><li>Each property can have a statement due day. The app reminds staff before it.</li><li>Vacant rooms show as blank rows. Units not managed by Altira are greyed out with a watermark and are not counted as rooms.</li><li>Statement notes can be added to a line, and edited or deleted.</li><li>The utility breakdown lists gas, internet, water and hydro per unit. Shared hydro is merged (see Hydro).</li><li>Publishing saves a PDF in the Drive folder Altira_Published_Statements. Anyone who has the link can open that PDF (it is not behind the login).</li><li>When a statement is published, the owner gets an email (no dollar amounts, no PIN) with the sign-in link, unless the script property NOTIFY_OWNERS is set to off.</li></ul></details>
@@ -1610,6 +1611,19 @@
         </div>
       </div>
       <div id="previewContent"></div>
+    </div>
+  </div>
+
+  <div id="yearEndModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="yearEndModalTitle">Year-end Preview</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-green" onclick="downloadYearEndPdf()">Download PDF</button>
+          <button class="btn-secondary" onclick="closeModal('yearEndModal')">Close</button>
+        </div>
+      </div>
+      <div id="yearEndContent"></div>
     </div>
   </div>
 
@@ -5357,6 +5371,15 @@
 
       var yi = document.getElementById('yearEndYear');
       if (yi && !yi.value) yi.value = new Date().getFullYear();
+      var yp = document.getElementById('yearEndProp');
+      if (yp) {
+        var blds = ((adminData && adminData.buildings) || []).map(function(b) { return b.building; }).filter(Boolean).sort();
+        if (yp.options.length !== blds.length + 1) {          // (re)fill when the list of properties has loaded or changed
+          var keep = yp.value;
+          yp.innerHTML = '<option value="">Choose a property...</option>' + blds.map(function(b) { return '<option value="' + escapeAttr(b) + '">' + escapeHtml(b) + '</option>'; }).join('');
+          if (keep) yp.value = keep;
+        }
+      }
     }
 
     function depositRows() {
@@ -5396,23 +5419,62 @@
       downloadCsv('deposits-held.csv', rows);
     }
 
+    function fillYearEndProps() {
+      var yp = document.getElementById('yearEndProp');
+      if (!yp) return;
+      var blds = ((adminData && adminData.buildings) || []).map(function(b) { return b.building; }).filter(Boolean).sort();
+      if (yp.options.length === blds.length + 1) return;
+      var keep = yp.value;
+      yp.innerHTML = '<option value="">Choose a property...</option>' + blds.map(function(b) { return '<option value="' + escapeAttr(b) + '">' + escapeHtml(b) + '</option>'; }).join('');
+      if (keep) yp.value = keep;
+    }
+
     function loadYearEnd() {
-      var y = document.getElementById('yearEndYear').value;
+      var y = document.getElementById('yearEndYear').value, p = document.getElementById('yearEndProp').value;
+      if (!p) { showToast('Choose a property first.'); return; }
+      var out = document.getElementById('yearEndContent');
+      document.getElementById('yearEndModalTitle').textContent = 'Year-end Preview — ' + p + ' (' + y + ')';
+      out.innerHTML = '<div style="padding:18px; color:var(--muted);">Building the year-end report for <strong>' + escapeHtml(p) + '</strong>... this can take up to a minute.</div>';
+      document.getElementById('yearEndModal').classList.remove('hidden');
       serverRun().withSuccessHandler(function(d) {
         yearEndData = d;
-        var rows = d.rows || [];
-        document.getElementById('yearEndBody').innerHTML = rows.map(function(r) {
-          return '<tr><td>' + escapeHtml(r.property) + '</td><td>' + escapeHtml(r.month) + '</td><td class="num">' + fmtMoney(r.income) + '</td><td class="num">' + fmtMoney(r.expenses) +
-            '</td><td class="num">' + fmtMoney(r.net) + '</td><td class="num">' + fmtMoney(r.mgmtFee) + '</td><td class="num">' + fmtMoney(r.hstOnMgmt) + '</td></tr>';
-        }).join('') || '<tr><td colspan="6" style="color:var(--muted);">No published statements for ' + escapeHtml(d.year) + '.</td></tr>';
-      }).getYearEnd(y);
+        out.innerHTML = '';
+        var frame = document.createElement('iframe');
+        frame.setAttribute('sandbox', '');
+        frame.style.cssText = 'width:100%; height:70vh; border:1px solid #cbd5e1; border-radius:6px; background:#fff;';
+        frame.srcdoc = d.doc || d.html;
+        out.appendChild(frame);
+      }).withFailureHandler(function(err) {
+        out.innerHTML = '<div style="padding:18px; color:var(--danger);">' + escapeHtml((err && err.message) || 'Could not build the report.') + '</div>';
+      }).getYearEndReport(y, p);
+    }
+
+    function downloadYearEndPdf() {
+      var y = document.getElementById('yearEndYear').value, p = document.getElementById('yearEndProp').value;
+      if (!p) { showToast('Choose a property first.'); return; }
+      showToast('Making the PDF... this can take up to a minute.');
+      serverRun().withSuccessHandler(function(f) {
+        var bin = atob(f.base64), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+        var a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
+      }).withFailureHandler(function(err) { showToast((err && err.message) || 'Could not make the PDF.'); }).getYearEndPdf(y, p);
     }
 
     function exportYearEndCsv() {
-      if (!yearEndData || !(yearEndData.rows || []).length) { showToast('Load a year with statements first.'); return; }
-      var rows = [['Property', 'Month', 'Rent income', 'Expenses', 'Net to owner', 'Management fee (estimated)', 'HST on management fee (estimated)']];
-      yearEndData.rows.forEach(function(r) { rows.push([r.property, r.month, r.income.toFixed(2), r.expenses.toFixed(2), r.net.toFixed(2), r.mgmtFee.toFixed(2), r.hstOnMgmt.toFixed(2)]); });
-      downloadCsv('year-end-' + yearEndData.year + '.csv', rows);
+      var d = yearEndData;
+      if (!d || !d.months) { showToast('Click Preview first.'); return; }
+      var keys = ['hydro', 'gas', 'internet', 'water', 'bank', 'garbage', 'misc', 'mgmt', 'finding', 'rent', 'payable'];
+      var rows = [[d.property + ' (' + d.year + ')'], ['Month', 'Hydro', 'Enbridge', 'Rogers', 'Water', 'Bank Fees', 'Garbage Removal', 'Miscellaneous', 'Management Fee', 'Tenant Finding Fee', 'Total Rent', 'Payable']];
+      d.months.forEach(function(m) { rows.push([m.name].concat(keys.map(function(k) { return m[k] ? m[k].toFixed(2) : ''; }))); });
+      rows.push(['Total'].concat(keys.map(function(k) { return d.total[k].toFixed(2); })));
+      rows.push([]);
+      rows.push(['Year Payable', d.yearPayable.toFixed(2), 'Total Expenses', d.totalExpenses.toFixed(2), 'Rent', d.total.rent.toFixed(2)]);
+      rows.push([]);
+      rows.push(['Back Rent', 'Outstanding', 'Paid']);
+      d.backRent.forEach(function(b) { rows.push([b.name, b.outstanding.toFixed(2), b.paid.toFixed(2)]); });
+      downloadCsv('year-end-' + d.property.replace(/[^A-Za-z0-9]+/g, '-') + '-' + d.year + '.csv', rows);
     }
 
     function sendRemindersNowUi() {
