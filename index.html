@@ -997,7 +997,7 @@
             <div id="hydroRecent" style="font-size:13px;"></div>
           </div>
           <div class="panel hidden" id="ownerPayPanel">
-            <h3>Owner payments sent <span style="color:var(--muted); font-weight:400; font-size:13px;">(checked against the last published statement)</span></h3>
+            <h3>Payments sent <span style="color:var(--muted); font-weight:400; font-size:13px;">(owners are checked against the last published statement; service companies can be added to a statement)</span></h3>
             <div id="ownerPayList" style="overflow-x:auto;"></div>
           </div>
           <div class="panel">
@@ -1272,6 +1272,19 @@
     </div>
   </div>
 
+  <div id="svcModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-head"><h3>Add service payment to a statement</h3><button class="btn-secondary" onclick="closeModal('svcModal')">Close</button></div>
+      <div id="svcInfo" style="margin-bottom:8px;"></div>
+      <div class="field"><label>Property</label><select id="svcProp" onchange="fillSvcUnits('')"></select></div>
+      <div class="field"><label>Unit</label><select id="svcUnit"></select></div>
+      <div class="field"><label>Statement month</label><input id="svcMonth" type="month" /></div>
+      <div id="svcWhy" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></div>
+      <div class="field"><label>Note shown on the statement</label><input id="svcNote" type="text" /></div>
+      <button class="btn-primary" onclick="saveServiceExpense()">Add as Miscellaneous expense</button>
+    </div>
+  </div>
+
   <div id="photoModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:480px;">
       <div class="modal-head">
@@ -1370,6 +1383,7 @@
       <details class="rl-sec" open><summary>Hydro bills (read from Gmail)</summary><ul><li>Hydro Ottawa "Your bill is ready" emails are read on the same 10-minute check. Only senders on hydroottawa.com (or HYDRO_SENDERS) are trusted. Default search: from:hydroottawa newer_than:60d (HYDRO_QUERY, you set it shorter).</li><li>The bill's month is the month of the due date or automatic-withdrawal date, unless it is due after that property's statement day (Statement due day in Building Info). Then that month's statement is already done and the bill goes to the following month. When you add an expense (a hydro bill in the review box or any expense in Unit Expenses) for a month whose statement is already published, or a bill that is due after the statement day, the app asks whether to post it in the next month instead or keep it where it is. It is recorded as an expense charged to the owner, category Hydro Ottawa.</li><li>The same rule holds for every email bill (Hydro, Gas, Rogers, Water): a bill is added automatically only when its address names exactly one managed unit, or when the app already knows its account number. A bill with no unit number (for example just "2417 Carlsen Ave") always goes to Needs review. There you choose one unit, several units (one bill for several units) or, for Rogers, the whole building. The app remembers that choice for the account, so the next bill is added by itself the same way.</li><li>A bill is never counted twice: each bill is identified by account number + due date + amount.</li><li>A bill with zero or negative amount is ignored. In the review list, "Ignore this bill" drops one bill, and "Not ours: always skip" drops it and skips that account every month from now on.</li><li>Houses 1131, 1133, 1218, 1220, 2476 and 2478 get ONE bill for both units (A+B). The first bill from each account goes to Needs review, with the pair suggested. When you approve, the expense is recorded on the first unit with a note like "1131 A+B: Hydro bill due …". The same one-bill-for-several-units choice works for Enbridge gas and Rogers internet bills, and the statement merges those cells too. Once you approve it, the account is remembered as a shared bill and later bills are added the same way by themselves. In the review box the "One bill for two units" list offers every house that has two or more units, not only these six, so any other house can be handled the same way by hand (the six are only the ones held for review automatically; HYDRO_PAIRS changes that list).</li><li>On the statement, a shared bill shows as one merged Hydro cell (amount centred, not bold) for both units, and the Unit Total column splits it in half (an odd cent goes to the first unit).</li><li>Units not managed by Altira are greyed out and not counted as rooms.</li><li>Review items let you change the month before approving.</li></ul></details>
       <details class="rl-sec" open><summary>Rogers internet bills (read from the email)</summary><ul><li>Rogers "your bill is ready" emails (from rogers.com, or ROGERS_SENDERS) have no address, only a masked account number. The first bill of each account waits in the Utility bills box: choose the property (whole building) or the unit once, and the account is remembered. After that its bills are added automatically as category Rogers Internet.</li><li>The amount is the Current bill (a past-due balance is not added again). The date is the Payment date. The month follows the same statement-day rule as Hydro. Default search: from:rogers.com subject:"bill is ready" newer_than:10d (ROGERS_QUERY).</li><li>A Rogers account that is not a property (a phone, for example) can be dropped with "Not ours: always skip".</li></ul></details>
       <details class="rl-sec" open><summary>Owner payments (checked against the statement)</summary><ul><li>When an owner accepts the e-Transfer you sent, the bank's "has accepted your transfer" email, or "Your transfer to ... was successfully deposited" for owners with automatic deposit (from interac.ca, or OWNERPAY_SENDERS) is read on the same 10-minute check and listed in the e-Transfers tab under Owner payments sent.</li><li>The property and month come from your e-Transfer message, for example "Dec.2026 Payable for 2476 Clover". The amount is compared with the Net Payable of the newest statement published for that property and month. It shows Correct, TOO MUCH or TOO LITTLE (with the difference), "No published statement", or "Cannot tell which property" when the message names none.</li><li>If the name does not match the owner on file, a yellow warning shows. Only the amount you sent is checked, nothing is changed. If a statement is edited and published again, the newest one is used. Default search: from:payments.interac.ca with subject "has accepted your transfer" or "successfully deposited", newer_than:30d (OWNERPAY_QUERY).</li></ul></details>
+      <details class="rl-sec" open><summary>Payments sent (owners and service companies)</summary><ul><li>A payment counts as an owner payment only when the name matches an owner in the Owners sheet (the first name, or two words). Names in the Contractors sheet and the contractor columns of Building Info are service companies (Force Heating, plumbers, electricians...).</li><li>Anyone else shows "Who is this?". Click Owner or Service company once and the app remembers.</li><li>A service payment has an Add to statement button. It makes one Miscellaneous expense for that property and unit (read from the message, like 2417#B) with the message as the note. It goes in the month of the payment, or the month after when the payment was made after that property's statement due date (a weekend moves to Monday). A payment can be added only once.</li></ul></details>
       <details class="rl-sec" open><summary>Bank ledger</summary><ul><li>Reports tab, Bank ledger: choose a bank account and a month, then Show. Each property has its own account, except 2490 Clover, 2496 Clover and 361 Whitby, which share one.</li><li>The ledger starts with the $500 hold, adds every rent, back rent and other-income payment (with its date), and takes out the expenses, the management fee and the tenant finding fee. It uses the same figures as the statement.</li><li>Lines marked Altira (management fee, finding fee, and expenses marked paid to Altira) stay in the bank until you move them to Altira, so the ledger shows two expected balances: with and without Altira's share still in the account. Tick the box when you compare if you have already taken Altira's share out. Before the owner is paid, the bank should show the payable plus the hold. After the owner is paid, exactly the hold is left. The owner payment is taken from the bank email once it is read; until then the payable is shown as "not sent yet".</li><li>Type the real bank balance (before paying the owner) and press Compare. The app shows whether it matches and by how much it is off. The most likely causes of a difference: a payment not recorded, a bank fee not entered (add it as an expense), or a bill not entered.</li><li>The hold can be changed per account with the Bank_Hold column in Building Info; the Bank_Account column puts several properties in one account.</li></ul></details>
       <details class="rl-sec" open><summary>Year-end report</summary><ul><li>Operations tab, Year-end report: choose a property and a year, then Show, Download PDF or Download CSV. The table has one row per month: utilities (Hydro, Enbridge, Rogers, Water), expenses (bank fees, garbage removal, miscellaneous, management fee with HST), tenant finding fee, total rent and payable, then the year totals, Year Payable and the back rent table.</li><li>Every month uses the same figures as that month's statement. A month marked * was changed after its statement was published, so it differs from the published Net Payable. Back rent shows what was paid during the year and what was still outstanding at the end of the last month with activity.</li></ul></details>
       <details class="rl-sec" open><summary>Water bills (City of Ottawa email)</summary><ul><li>"Water Utility Bill" emails from the City of Ottawa (Wb-fe@ottawa.ca, or WATER_SENDERS) show the service address, account number, amount due and due date. The month follows the same statement-day rule as Hydro. Default search: from:ottawa.ca subject:"Water Utility Bill" newer_than:10d (WATER_QUERY).</li><li>The bill is usually for a whole house with no unit. The first bill of each account goes to the Utility bills box: choose one unit, or several (one bill for several units, for example 2419 A+B), and the account is remembered. Later bills are added automatically as category Water (City of Ottawa).</li><li>On the statement, a bill shared by several units shows as one merged Water cell, and the Unit Total column splits it evenly. In the editor, run testWaterReader to see what the app reads from the newest bill; nothing is saved.</li></ul></details>
@@ -4791,6 +4805,40 @@
         .resolveHydroBill(logId, { mode: 'ignore', forget: !!forget });
     }
 
+    var ownerPayRows = [];
+    function setPayeeKind(payee, type) {
+      serverRun().withSuccessHandler(function(rows) { renderOwnerPay(rows || []); showToast('Saved. The app will remember this payee.'); })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not save.'); }).setPayeeType(payee, type);
+    }
+    var svcPayId = '';
+    function openServiceExpense(payId) {
+      var r = ownerPayRows.filter(function(x) { return x.payId === payId; })[0];
+      if (!r) return;
+      svcPayId = payId;
+      var s = r.suggest || {};
+      var props = {}; (adminData.units || []).forEach(function(u) { if (u.building) props[u.building] = 1; });
+      document.getElementById('svcInfo').innerHTML = '<strong>' + escapeHtml(r.payee) + '</strong> &mdash; ' + fmtMoney(r.amount) + ' sent ' + escapeHtml(r.sentDate || '');
+      var ps = document.getElementById('svcProp');
+      ps.innerHTML = '<option value="">Choose a property...</option>' + Object.keys(props).sort().map(function(p) { return '<option value="' + escapeAttr(p) + '">' + escapeHtml(p) + '</option>'; }).join('');
+      ps.value = s.property || '';
+      fillSvcUnits(s.unitId || '');
+      document.getElementById('svcMonth').value = s.month || '';
+      document.getElementById('svcNote').value = r.note || '';
+      document.getElementById('svcWhy').textContent = s.late ? 'Paid ' + s.date + ', after the statement due date (' + s.due + '), so it goes to the next month.' : (s.month ? 'Month of the payment (' + s.date + ').' : '');
+      document.getElementById('svcModal').classList.remove('hidden');
+    }
+    function fillSvcUnits(sel) {
+      var p = document.getElementById('svcProp').value;
+      var us = (adminData.units || []).filter(function(u) { return u.building === p; });
+      document.getElementById('svcUnit').innerHTML = '<option value="">Whole property</option>' + us.map(function(u) { return '<option value="' + escapeAttr(u.unitId) + '">' + escapeHtml(u.unitNumber) + '</option>'; }).join('');
+      document.getElementById('svcUnit').value = sel || '';
+    }
+    function saveServiceExpense() {
+      serverRun().withSuccessHandler(function(rows) { closeModal('svcModal'); renderOwnerPay(rows || []); showToast('Added to the statement as a Miscellaneous expense.'); })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not add it.'); })
+        .addServiceExpense(svcPayId, document.getElementById('svcProp').value, document.getElementById('svcUnit').value, document.getElementById('svcMonth').value, document.getElementById('svcNote').value);
+    }
+
     function loadOwnerPay() {
       serverRun()
         .withSuccessHandler(function(rows) { renderOwnerPay(rows || []); })
@@ -4803,19 +4851,31 @@
       if (!panel) return;
       if (!rows.length) { panel.classList.add('hidden'); return; }
       panel.classList.remove('hidden');
+      var payActions = function(r) {
+        var q = escapeAttr(r.payee);
+        if (r.status === 'who') return '<div style="margin-top:4px; display:flex; gap:6px;"><button class="btn-secondary" onclick="setPayeeKind(\'' + q.replace(/'/g, '&#39;') + '\',\'owner\')">Owner</button><button class="btn-secondary" onclick="setPayeeKind(\'' + q.replace(/'/g, '&#39;') + '\',\'service\')">Service company</button></div>';
+        if (r.status === 'service') {
+          if (r.expenseId) return '<div style="color:#166534; font-size:12px; margin-top:3px;">&#10004; On a statement</div>';
+          return '<div style="margin-top:4px;"><button class="btn-secondary" onclick="openServiceExpense(\'' + escapeAttr(r.payId) + '\')">Add to statement</button></div>';
+        }
+        return '';
+      };
       var badge = function(r) {
         if (r.status === 'ok') return '<span style="font-weight:700; color:#166534; background:#dcfce7; padding:2px 8px; border-radius:6px;">&#10004; Correct</span>';
         if (r.status === 'over') return '<span style="font-weight:700; color:#991b1b; background:#fee2e2; padding:2px 8px; border-radius:6px;">Sent ' + fmtMoney(Math.abs(r.diff)) + ' TOO MUCH</span>';
         if (r.status === 'under') return '<span style="font-weight:700; color:#991b1b; background:#fee2e2; padding:2px 8px; border-radius:6px;">Sent ' + fmtMoney(Math.abs(r.diff)) + ' TOO LITTLE</span>';
         if (r.status === 'nostatement') return '<span style="font-weight:600; color:#92400e; background:#fef3c7; padding:2px 8px; border-radius:6px;">No published statement' + (r.month ? ' for ' + escapeHtml(monthWord(r.month)) : '') + '</span>';
+        if (r.status === 'service') return '<span style="font-weight:600; color:#1e40af; background:#dbeafe; padding:2px 8px; border-radius:6px;">Service payment</span>';
+        if (r.status === 'who') return '<span style="font-weight:600; color:#92400e; background:#fef3c7; padding:2px 8px; border-radius:6px;">Who is this?</span>';
         return '<span style="font-weight:600; color:#92400e; background:#fef3c7; padding:2px 8px; border-radius:6px;">Cannot tell which property</span>';
       };
+      ownerPayRows = rows;
       document.getElementById('ownerPayList').innerHTML = '<table><thead><tr><th>Sent</th><th>Paid to</th><th>Amount sent</th><th>Property</th><th>Statement payable</th><th>Result</th></tr></thead><tbody>' +
         rows.map(function(r) {
           return '<tr><td>' + escapeHtml(r.sentDate || (r.received || '').slice(0, 10)) + '</td><td>' + escapeHtml(r.payee) + '</td><td><strong>' + fmtMoney(r.amount) + '</strong></td>' +
             '<td>' + (r.property ? escapeHtml(r.property) + (r.month ? ' <span style="color:var(--muted);">(' + escapeHtml(r.month) + ')</span>' : '') : '<span style="color:var(--muted);">' + escapeHtml(r.note || 'no message') + '</span>') + '</td>' +
             '<td>' + (r.expected === null ? '' : fmtMoney(r.expected) + (r.publishedOn ? ' <span style="color:var(--muted); font-size:12px;">published ' + escapeHtml(r.publishedOn) + '</span>' : '')) + '</td>' +
-            '<td>' + badge(r) + (r.nameWarning ? '<div style="color:#92400e; font-size:12px; margin-top:3px;">' + escapeHtml(r.nameWarning) + '</div>' : '') + '</td></tr>';
+            '<td>' + badge(r) + payActions(r) + (r.nameWarning ? '<div style="color:#92400e; font-size:12px; margin-top:3px;">' + escapeHtml(r.nameWarning) + '</div>' : '') + '</td></tr>';
         }).join('') + '</tbody></table>' +
         '<div style="color:var(--muted); font-size:12px; margin-top:6px;">The property and month come from the e-Transfer message (for example "Dec.2026 Payable for 2476 Clover"). The amount is compared with the Net Payable of the newest statement published for that property and month.</div>';
     }
