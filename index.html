@@ -1764,6 +1764,21 @@
     var selectedUnitId = '';
     var modalBuilding = '';
     var activeFinUnit = null;
+    // Click on the dark area outside any pop-up window to close it. Selecting text that ends outside does not close it.
+    // The PIN window is left alone (it has its own Cancel).
+    (function() {
+      var down = null;
+      function backdrop(e) {
+        var t = e.target;
+        return (t && t.classList && t.classList.contains('modal-backdrop') && t.id && t.id !== 'pinModal') ? t : null;
+      }
+      document.addEventListener('mousedown', function(e) { down = backdrop(e); });
+      document.addEventListener('mouseup', function(e) {
+        var m = backdrop(e);
+        if (down && m && m === down && !m.classList.contains('hidden')) closeModal(m.id);
+        down = null;
+      });
+    })();
     var profileTid = '';
     var financialsReqId = 0;
     var financialsTimer = null;
