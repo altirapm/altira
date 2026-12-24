@@ -125,6 +125,8 @@
     }
 
     .legal-note { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .fix-card { text-align:left; padding:10px 12px; line-height:1.4; }
+    .fix-card span { font-size:12px; font-weight:400; color:var(--muted); }
     .rep-sec > summary { cursor:pointer; font-weight:700; font-size:16px; color:#16294d; padding:2px 0; }
     .rep-sec[open] > summary { margin-bottom:10px; }
     .rl-sec { border:1px solid var(--border, #e2e8f0); border-radius:8px; margin-bottom:8px; padding:0 12px; }
@@ -701,7 +703,7 @@
           id="topTenantSearch"
           type="text"
           class="quick-search-input"
-          placeholder="Search tenants, units, payments, expenses, e-Transfers, contacts..."
+          placeholder="Search tenants, units, payments, bills, expenses, e-Transfers, contacts...  (press / to jump here)"
           oninput="handleTopTenantSearch()"
           onfocus="handleTopTenantSearch()"
         />
@@ -712,7 +714,8 @@
     <div class="container">
       <div id="adminView" class="hidden">
         <div class="nav-tabs">
-          <button id="tab-properties" class="tab-btn active" onclick="switchTab('properties')">Properties &amp; Units</button>
+          <button id="tab-today" class="tab-btn active" onclick="switchTab('today')">Today</button>
+          <button id="tab-properties" class="tab-btn" onclick="switchTab('properties')">Properties &amp; Units</button>
           <button id="tab-building" class="tab-btn" onclick="switchTab('building')">Building Info</button>
           <button id="tab-directory" class="tab-btn" onclick="switchTab('directory')">Owners and Contractors</button>
           <button id="tab-etransfer" class="tab-btn" onclick="switchTab('etransfer')">e-Transfers</button>
@@ -728,8 +731,17 @@
 
         <div id="kpiRow" class="kpi-grid"></div>
 
-        <div id="pane-properties">
+        <div id="pane-today">
+          <div class="section-head"><h2>Today <span id="todayDate" style="font-weight:400; color:var(--muted); font-size:14px;"></span></h2></div>
           <div id="attnBox" class="panel attn hidden"></div>
+          <div class="panel">
+            <h3>Month-end checklist <span id="chkMonth" style="font-weight:400; color:var(--muted); font-size:13px;"></span> <span id="chkProgress" style="font-weight:400; font-size:13px;"></span></h3>
+            <div id="chkOut" style="overflow-x:auto;"></div>
+            <div style="font-size:12px; color:var(--muted); margin-top:6px;">Uses the month in the month box at the top. Click a property to open its statement. The owner is "paid" once the payment email has been read and matches the published statement.</div>
+          </div>
+        </div>
+
+        <div id="pane-properties" class="hidden">
           <div class="section-head">
             <h2>Properties</h2>
             <button class="btn-secondary" onclick="openAddPropertyModal()">+ Add Property / Unit</button>
@@ -772,9 +784,9 @@
             </div>
           </div>
 
-          <div class="panel" id="oiPanel">
-            <div class="section-head" style="margin-bottom:10px;">
-              <h3 style="margin:0;">Other income (parking, storage) &mdash; <span id="oiBldgLabel">Select a property</span></h3>
+          <details class="panel rep-sec" id="oiPanel">
+            <summary>Other income (parking, storage) &mdash; <span id="oiBldgLabel">Select a property</span></summary>
+            <div class="section-head" style="margin-bottom:10px; justify-content:flex-end;">
               <button class="btn-secondary" id="oiAddBtn" onclick="openOiPayer('')">+ Add payer</button>
             </div>
             <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">For people who pay you but are not tenants. It shows on the owner statement as income, and the management fee applies to it.</div>
@@ -783,12 +795,12 @@
                 <thead><tr><th>Payer</th><th>For</th><th class="num">Monthly</th><th class="num">Received this month</th><th>Status</th><th></th></tr></thead>
                 <tbody id="oiBody"></tbody>
               </table>
-            </div>
+            </details>
           </div>
 
-          <div class="panel">
-            <div class="section-head" style="margin-bottom:10px;">
-              <h3 style="margin:0;">Expenses &amp; Back Rent &mdash; <span id="finBldgLabel">Select a property</span></h3>
+          <details class="panel rep-sec" id="finPanel">
+            <summary>Expenses &amp; Back Rent &mdash; <span id="finBldgLabel">Select a property</span></summary>
+            <div class="section-head" style="margin-bottom:10px; justify-content:flex-end;">
               <div style="display:flex; gap:8px;">
                 <button class="btn-primary" onclick="openFinModal()">Expenses &amp; Back Rent</button>
                 <button class="btn-secondary" onclick="loadFinancials()">Reload</button>
@@ -821,10 +833,10 @@
                 </div>
               </div>
             </div>
-          </div>
+          </details>
 
-          <div class="panel">
-            <h3>Published Statements History</h3>
+          <details class="panel rep-sec" id="pubPanel">
+            <summary>Published Statements History</summary>
             <div style="overflow-x:auto;">
               <table>
                 <thead>
@@ -838,7 +850,7 @@
                 </thead>
                 <tbody id="publishedTableBody"></tbody>
               </table>
-            </div>
+            </details>
           </div>
           </div>
           </div>
@@ -996,23 +1008,23 @@
             <div id="hydroReview"></div>
             <div id="hydroRecent" style="font-size:13px;"></div>
           </div>
-          <div class="panel hidden" id="ownerPayPanel">
-            <h3>Payments sent <span style="color:var(--muted); font-weight:400; font-size:13px;">(owners are checked against the last published statement; service companies can be added to a statement)</span></h3>
+          <details class="panel rep-sec hidden" id="ownerPayPanel">
+            <summary>Payments sent <span id="ownerPayAlert" style="font-weight:600; font-size:13px;"></span></summary>
+            <div style="color:var(--muted); font-size:12px; margin-bottom:6px;">Owners are checked against the last published statement. Service companies can be added to a statement.</div>
             <div id="ownerPayList" style="overflow-x:auto;"></div>
-          </div>
+          </details>
           <div class="panel">
             <h3>Needs review <span id="etReviewCount" style="color:var(--muted); font-weight:400;"></span></h3>
             <div id="etReview"><div style="color:var(--muted);">Loading...</div></div>
           </div>
-          <div class="panel">
-            <h3>Recent activity</h3>
+          <details class="panel rep-sec"><summary>Recent activity</summary>
             <div style="overflow-x:auto;">
               <table>
                 <thead><tr><th>Deposited</th><th>From</th><th>Amount</th><th>Tenant</th><th>Unit</th><th>Month</th><th>Status</th><th>Note</th><th></th></tr></thead>
                 <tbody id="etRecent"></tbody>
               </table>
             </div>
-          </div>
+          </details>
         </div>
 
         <div id="pane-reports" class="hidden">
@@ -1039,11 +1051,11 @@
               <tbody id="rentRollBody"></tbody></table></div>
           </details>
 
-          <details class="panel rep-sec"><summary>Last month deposits held</summary>
+          <details class="panel rep-sec"><summary>Last month's rent collected</summary>
             <div class="section-head" style="justify-content:flex-end;"><button class="btn-secondary" onclick="exportDepositsCsv()">Download CSV</button></div>
             <div id="depositNote" style="font-size:12px; color:var(--muted); margin-bottom:8px;"></div>
             <div style="overflow-x:auto;"><table>
-              <thead><tr><th>Tenant</th><th>Building / Unit</th><th>Status</th><th>Move-in</th><th class="num">Deposit</th><th class="num">Interest estimate</th></tr></thead>
+              <thead><tr><th>Tenant</th><th>Building / Unit</th><th>Status</th><th>Move-in</th><th class="num">Last month's rent</th><th class="num">Interest estimate</th></tr></thead>
               <tbody id="depositBody"></tbody></table></div>
           </details>
 
@@ -1058,6 +1070,20 @@
               </div>
             </div>
             <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">One table per property: every month's utilities, expenses, management fees, rent and payable, with the year totals and back rent. It uses the same figures as each month's statement. Preview opens it like a statement; a full year can take about a minute.</div>
+          </details>
+
+          <details class="panel rep-sec" id="fixSec" ontoggle="if(this.open)loadFixData()"><summary>Fix a mistake</summary>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Wrong tenant, wrong month, a payment that should not be there, or a tenant in the wrong unit. You see what will change first. Nothing is deleted, and every fix can be undone.</div>
+            <div id="fixCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-bottom:10px;">
+              <button class="btn-secondary fix-card" onclick="fixStart('move-tenant')"><strong>Payment went to the wrong tenant</strong><br><span>Move it to the right person</span></button>
+              <button class="btn-secondary fix-card" onclick="fixStart('move-month')"><strong>Payment is in the wrong month</strong><br><span>Move it to another month</span></button>
+              <button class="btn-secondary fix-card" onclick="fixStart('remove')"><strong>Undo a payment</strong><br><span>Take it off completely</span></button>
+              <button class="btn-secondary fix-card" onclick="fixStart('unit')"><strong>Tenant is in the wrong unit</strong><br><span>Entered by mistake: move them</span></button>
+              <button class="btn-secondary fix-card" onclick="fixStart('transfer')"><strong>Tenant is moving to another unit</strong><br><span>Keeps the old unit's history</span></button>
+            </div>
+            <div id="fixForm" class="hidden" style="border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px;"></div>
+            <h4 style="margin:10px 0 6px;">Fixes made</h4>
+            <div id="fixHistory" style="overflow-x:auto; font-size:13px;"></div>
           </details>
 
           <details class="panel rep-sec" id="ledgerSec"><summary>Bank ledger</summary>
@@ -1094,8 +1120,7 @@
         <div id="pane-maintenance" class="hidden">
           <div class="section-head"><h2>Maintenance</h2></div>
 
-          <div class="panel">
-            <h3>Work orders</h3>
+          <details class="panel rep-sec"><summary>Work orders</summary>
             <div class="form-grid">
               <div class="field"><label>Property</label><select id="woProperty"></select></div>
               <div class="field"><label>Unit (optional)</label><select id="woUnit"></select></div>
@@ -1119,10 +1144,9 @@
               <button class="btn-primary" onclick="submitCompleteWorkOrder()">Mark complete</button>
               <button class="btn-secondary" onclick="document.getElementById('woCompleteBox').classList.add('hidden')">Cancel</button>
             </div>
-          </div>
+          </details>
 
-          <div class="panel">
-            <h3>Recurring tasks</h3>
+          <details class="panel rep-sec"><summary>Recurring tasks</summary>
             <div class="form-grid">
               <div class="field"><label>Property</label><select id="taskProperty"></select></div>
               <div class="field"><label>Task</label><input id="taskName" type="text" placeholder="Replace furnace filters" /></div>
@@ -1133,10 +1157,9 @@
             <div style="overflow-x:auto; margin-top:12px;"><table>
               <thead><tr><th>Task</th><th>Property</th><th>Every</th><th>Next due</th><th>Last done</th><th></th></tr></thead>
               <tbody id="taskBody"></tbody></table></div>
-          </div>
+          </details>
 
-          <div class="panel">
-            <h3>Move-in / move-out checklists</h3>
+          <details class="panel rep-sec"><summary>Move-in / move-out checklists</summary>
             <div class="form-grid">
               <div class="field"><label>Tenant</label><select id="ckTenant"></select></div>
               <div class="field"><label>Type</label><select id="ckType"><option>Move-in</option><option>Move-out</option></select></div>
@@ -1144,7 +1167,7 @@
             <button class="btn-secondary" onclick="loadChecklistUi()">Open checklist</button>
             <div id="ckBox" style="margin-top:12px;"></div>
             <div style="font-size:12px; color:var(--muted); margin-top:6px;">Attach condition photos to the tenant's profile under Documents.</div>
-          </div>
+          </details>
         </div>
 
         <div id="pane-tutorials" class="hidden">
@@ -1378,11 +1401,15 @@
       <input id="rulesSearch" type="search" placeholder="Search the rules (e.g. hydro, parking, PIN)" oninput="filterRules()" style="width:100%; margin-bottom:10px; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; box-sizing:border-box;" />
       <div id="rulesBody">
       <details class="rl-sec" open><summary>Signing in and PINs</summary><ul><li>Staff and admins sign in with their email and PIN. Owners sign in with their email and PIN too, and only see their own properties and statements.</li><li>After 5 wrong PINs the email is locked for 15 minutes. A session stays signed in for 6 hours of use.</li><li>A new owner, or an owner whose PIN was just reset by an admin, must choose their own PIN (at least 6 characters, not an obvious one like 111111) before they can use anything. The old PIN stops working.</li><li>Owners can change their PIN any time from "Change my PIN" on their page.</li><li>"Forgot your PIN?" on the sign-in page emails the owner a link that works once and for 48 hours. A newer link replaces an older one. At most 3 links per hour per owner. The page gives the same answer whether or not the email exists.</li><li>Admin "Reset PIN" gives a random 6-digit PIN, shown once. PINs are stored scrambled (hashed), nobody can read them back.</li><li>The owner email only says "your PIN is the last 4 digits of your phone" when that is really true for that owner.</li></ul></details>
-      <details class="rl-sec" open><summary>Rent and payments</summary><ul><li>Each tenant has a monthly rent. Payments are recorded in the rent ledger by month. The balance is rent plus parking minus what was paid.</li><li>Money that arrives before the month it belongs to (early payment) is kept as prepaid and applied to that month. If a tenant is held back to a later statement, money that arrives earlier belongs to that later month.</li><li>Back rent (unpaid from earlier months) is tracked separately and shows on the statement as Paid or Outstanding. The last month's deposit is recorded as a deposit, not as rent.</li><li>The payment method is chosen after the paid date is entered.</li><li>A new tenant starts as unpaid for the month.</li><li>"Last Month's Rent" (button next to Mark Paid): for a tenant whose last month was already paid when they moved in. That month counts as paid with no new income, the statement shows "Last Month's Rent" next to the tenant, and no rent reminders are sent for it (older back rent, if any, is still chased).</li><li>The month after, the tenant is removed from the unit automatically: the Tenants sheet status becomes Past, the column Moved_Out_After records the month, and nothing is deleted. The last month's statement still lists them. "Remove last month's rent" undoes it and puts the tenant back.</li><li>If the tenant leaves owing back rent, their name stays on the lists (unit list with a "Moved out: owes back rent" tag, Needs attention, reminders, e-Transfer matching and the statement's back rent) until it is paid. No new rent is charged to them.</li><li>The Tenants In/Out tab lists, for the month on screen and the next one, who is in their last month (leaving) and who is moving in.</li></ul></details>
+      <details class="rl-sec" open><summary>Rent and payments</summary><ul><li>Each tenant has a monthly rent. Payments are recorded in the rent ledger by month. The balance is rent plus parking minus what was paid.</li><li>Money that arrives before the month it belongs to (early payment) is kept as prepaid and applied to that month. If a tenant is held back to a later statement, money that arrives earlier belongs to that later month.</li><li>Back rent (unpaid from earlier months) is tracked separately and shows on the statement as Paid or Outstanding. The last month's rent paid at move-in is recorded separately from the monthly rent, and it is income that goes to the owner (we do not hold it).</li><li>The payment method is chosen after the paid date is entered.</li><li>A new tenant starts as unpaid for the month.</li><li>"Last Month's Rent" (button next to Mark Paid): for a tenant whose last month was already paid when they moved in. That month counts as paid with no new income, the statement shows "Last Month's Rent" next to the tenant, and no rent reminders are sent for it (older back rent, if any, is still chased).</li><li>The month after, the tenant is removed from the unit automatically: the Tenants sheet status becomes Past, the column Moved_Out_After records the month, and nothing is deleted. The last month's statement still lists them. "Remove last month's rent" undoes it and puts the tenant back.</li><li>If the tenant leaves owing back rent, their name stays on the lists (unit list with a "Moved out: owes back rent" tag, Needs attention, reminders, e-Transfer matching and the statement's back rent) until it is paid. No new rent is charged to them.</li><li>The Tenants In/Out tab lists, for the month on screen and the next one, who is in their last month (leaving) and who is moving in.</li></ul></details>
       <details class="rl-sec" open><summary>e-Transfers (read from Gmail)</summary><ul><li>The app reads the altirapm@gmail.com inbox itself every 10 minutes (and when you press Check email). It only trusts senders listed in ETRANSFER_SENDERS.</li><li>A payment is applied automatically only when ALL of these are true: the sender is on the allowlist, exactly one tenant matches (by the name in the message, a name the app learned before, the sender name, and the property), the amount can be read and is above 0, the tenant still owes rent for that month, and the amount is not more than what is owed.</li><li>Anything else goes to Review with a suggested tenant and the reason: no match, more than one possible tenant, already paid (early payment or overpayment), or the amount is larger than the balance (possible back rent).</li><li>Weekend rule: if a property's statement due day falls on a Saturday or Sunday, the due date is the Monday after (nothing is sent to owners on weekends). This is used everywhere a statement day is used: bills, e-Transfers and the "statement due" reminders.</li><li>Statement day rule: if the money arrives after that property's statement due date (Statement due day in Building Info) and the tenant's rent for that month is already paid, the payment is next month's rent and is applied to the next month by itself (the log says so). If the rent for the month is not paid yet, the payment stays in the month it arrived. A second payment that comes before the statement day, when that month is already paid and the amount is exactly the next month's rent, counts as income in the month it arrived, and the next month is marked Paid in advance with the date it was sent. Any other amount in that situation (part payments, odd amounts) waits in Review.</li><li>In Review, a month named in the message ("for January") is filled into the month box for you to check.</li><li>A sender name longer than the name saved for the tenant still matches when the saved name is a cut-off start of it (5+ letters, for example Okeragwo and Okeragwonor).</li><li>When you pick a tenant for a Review item, the app remembers that sender for next time.</li><li>Each e-Transfer is only used once (it is marked with the ETransfer-Processed label and logged). Any applied payment can be undone from the list.</li><li>Each property can have its own Rent_Email so the e-Transfer instructions show the right address.</li></ul></details>
       <details class="rl-sec" open><summary>Hydro bills (read from Gmail)</summary><ul><li>A hydro bill for stairs, outside lights or other common areas is not for any unit: in Needs review choose the property under "Whole building". It is saved as a building-wide expense (shown on the Building-wide line of the statement) and the app remembers the account for next month.</li><li>Hydro Ottawa "Your bill is ready" emails are read on the same 10-minute check. Only senders on hydroottawa.com (or HYDRO_SENDERS) are trusted. Default search: from:hydroottawa newer_than:60d (HYDRO_QUERY, you set it shorter).</li><li>The bill's month is the month of the due date or automatic-withdrawal date, unless it is due after that property's statement day (Statement due day in Building Info). Then that month's statement is already done and the bill goes to the following month. When you add an expense (a hydro bill in the review box or any expense in Unit Expenses) for a month whose statement is already published, or a bill that is due after the statement day, the app asks whether to post it in the next month instead or keep it where it is. It is recorded as an expense charged to the owner, category Hydro Ottawa.</li><li>The same rule holds for every email bill (Hydro, Gas, Rogers, Water): a bill is added automatically only when its address names exactly one managed unit, or when the app already knows its account number. A bill with no unit number (for example just "2417 Carlsen Ave") always goes to Needs review. There you choose one unit, several units (one bill for several units) or, for Rogers, the whole building. The app remembers that choice for the account, so the next bill is added by itself the same way.</li><li>A bill is never counted twice: each bill is identified by account number + due date + amount.</li><li>A bill with zero or negative amount is ignored. In the review list, "Ignore this bill" drops one bill, and "Not ours: always skip" drops it and skips that account every month from now on.</li><li>Houses 1131, 1133, 1218, 1220, 2476 and 2478 get ONE bill for both units (A+B). The first bill from each account goes to Needs review, with the pair suggested. When you approve, the expense is recorded on the first unit with a note like "1131 A+B: Hydro bill due …". The same one-bill-for-several-units choice works for Enbridge gas and Rogers internet bills, and the statement merges those cells too. Once you approve it, the account is remembered as a shared bill and later bills are added the same way by themselves. In the review box the "One bill for two units" list offers every house that has two or more units, not only these six, so any other house can be handled the same way by hand (the six are only the ones held for review automatically; HYDRO_PAIRS changes that list).</li><li>On the statement, a shared bill shows as one merged Hydro cell (amount centred, not bold) for both units, and the Unit Total column splits it in half (an odd cent goes to the first unit).</li><li>Units not managed by Altira are greyed out and not counted as rooms.</li><li>Review items let you change the month before approving.</li></ul></details>
       <details class="rl-sec" open><summary>Rogers internet bills (read from the email)</summary><ul><li>Rogers "your bill is ready" emails (from rogers.com, or ROGERS_SENDERS) have no address, only a masked account number. The first bill of each account waits in the Utility bills box: choose the property (whole building) or the unit once, and the account is remembered. After that its bills are added automatically as category Rogers Internet.</li><li>The amount is the Current bill (a past-due balance is not added again). The date is the Payment date. The month follows the same statement-day rule as Hydro. Default search: from:rogers.com subject:"bill is ready" newer_than:10d (ROGERS_QUERY).</li><li>A Rogers account that is not a property (a phone, for example) can be dropped with "Not ours: always skip".</li></ul></details>
       <details class="rl-sec" open><summary>Owner payments (checked against the statement)</summary><ul><li>When an owner accepts the e-Transfer you sent, the bank's "has accepted your transfer" email, or "Your transfer to ... was successfully deposited" for owners with automatic deposit (from interac.ca, or OWNERPAY_SENDERS) is read on the same 10-minute check and listed in the e-Transfers tab under Owner payments sent.</li><li>The property and month come from your e-Transfer message, for example "Dec.2026 Payable for 2476 Clover". The amount is compared with the Net Payable of the newest statement published for that property and month. It shows Correct, TOO MUCH or TOO LITTLE (with the difference), "No published statement", or "Cannot tell which property" when the message names none.</li><li>If the name does not match the owner on file, a yellow warning shows. Only the amount you sent is checked, nothing is changed. If a statement is edited and published again, the newest one is used. Default search: from:payments.interac.ca with subject "has accepted your transfer" or "successfully deposited", newer_than:30d (OWNERPAY_QUERY).</li></ul></details>
+      <details class="rl-sec" open><summary>Today screen and month-end checklist</summary><ul><li>Today is the first tab. It lists what is waiting for you: e-Transfers and utility bills to review, payments sent to people the app does not know, tenants who owe rent, and statements that are due or late.</li><li>The month-end checklist has one row per property for the month in the month box: rent in, utility bills reviewed, statement published, and owner paid (the payment email was read and matches the published statement). A row shows "done" when all four are finished.</li></ul></details>
+      <details class="rl-sec" open><summary>Search</summary><ul><li>The search box at the top (press / or Ctrl+K to jump to it) looks through tenants, units, payments, payments sent, utility bills, expenses, e-Transfers and contacts. A payment in the results has a Fix link that opens Fix a mistake with it selected.</li></ul></details>
+      <details class="rl-sec" open><summary>Tenant moving to another unit</summary><ul><li>Open the tenant, then Transfer to another unit (or Reports, Fix a mistake, "Tenant is moving to another unit"). Choose the new unit and the first month there. The rent, parking and last-month deposit are filled in from the old unit and can be changed.</li><li>The old record stays in the old unit through the month before the move, with all its payment history, then becomes a past tenant. A new record starts in the new unit with the same name, phone, email, notes and guarantor. Tenants In/Out shows both the move out and the move in.</li><li>On the new unit's statement the tenant is listed as "(Transfer)" with no finding fee and no deposit collected. Tick "Charge a tenant finding fee" if you want the fee. The transfer can be undone until payments are recorded on the new record.</li></ul></details>
+      <details class="rl-sec" open><summary>Fix a mistake</summary><ul><li>Reports tab, Fix a mistake: move a payment to the right tenant, move it to another month, undo it completely, or move a tenant to another unit.</li><li>Pick what to fix and the app shows each tenant before and after, plus warnings (an amount bigger than the rent, a statement already published, money moving between two owners). Nothing changes until you press Confirm.</li><li>Nothing is deleted: a fix adds a reversal and a new payment, keeps the payment day, and is saved under "Fixes made" with an Undo button. An e-Transfer payment that is moved also moves in the e-Transfer log and its advance months. A payment that came from an e-Transfer and is undone goes back to the e-Transfers tab as reverted.</li></ul></details>
       <details class="rl-sec" open><summary>Payments sent (owners and service companies)</summary><ul><li>A payment counts as an owner payment only when the name matches an owner in the Owners sheet (the first name, or two words). Names in the Contractors sheet and the contractor columns of Building Info are service companies (Force Heating, plumbers, electricians...).</li><li>Anyone else shows "Who is this?". Click Owner or Service company once and the app remembers.</li><li>A service payment has an Add to statement button. It makes one Miscellaneous expense for that property and unit (read from the message, like 2417#B) with the message as the note. It goes in the month of the payment, or the month after when the payment was made after that property's statement due date (a weekend moves to Monday). A payment can be added only once.</li></ul></details>
       <details class="rl-sec" open><summary>Bank ledger</summary><ul><li>Reports tab, Bank ledger: choose a bank account and a month, then Show. Each property has its own account, except 2490 Clover, 2496 Clover and 361 Whitby, which share one.</li><li>The ledger starts with the $500 hold, adds every rent, back rent and other-income payment (with its date), and takes out the expenses, the management fee and the tenant finding fee. It uses the same figures as the statement.</li><li>Lines marked Altira (management fee, finding fee, and expenses marked paid to Altira) stay in the bank until you move them to Altira, so the ledger shows two expected balances: with and without Altira's share still in the account. Tick the box when you compare if you have already taken Altira's share out. Before the owner is paid, the bank should show the payable plus the hold. After the owner is paid, exactly the hold is left. The owner payment is taken from the bank email once it is read; until then the payable is shown as "not sent yet".</li><li>Type the real bank balance (before paying the owner) and press Compare. The app shows whether it matches and by how much it is off. The most likely causes of a difference: a payment not recorded, a bank fee not entered (add it as an expense), or a bill not entered.</li><li>The hold can be changed per account with the Bank_Hold column in Building Info; the Bank_Account column puts several properties in one account.</li></ul></details>
       <details class="rl-sec" open><summary>Year-end report</summary><ul><li>Operations tab, Year-end report: choose a property and a year, then Show, Download PDF or Download CSV. The table has one row per month: utilities (Hydro, Enbridge, Rogers, Water), expenses (bank fees, garbage removal, miscellaneous, management fee with HST), tenant finding fee, total rent and payable, then the year totals, Year Payable and the back rent table.</li><li>Every month uses the same figures as that month's statement. A month marked * was changed after its statement was published, so it differs from the published Net Payable. Back rent shows what was paid during the year and what was still outstanding at the end of the last month with activity.</li></ul></details>
@@ -1510,6 +1537,7 @@
           <datalist id="tpGRelList"><option value="Parent"></option><option value="Guardian"></option><option value="Sibling"></option><option value="Relative"></option><option value="Friend"></option><option value="Employer"></option></datalist>
           <div class="field"><label>Notes</label><textarea id="tpNotes" rows="2"></textarea></div>
           <button id="tpSaveBtn" class="btn-primary" onclick="saveTenantProfile()">Save Details</button>
+          <button class="btn-secondary" onclick="fixFromTenant(profileTid)" title="Moving to another unit later? Keeps the old unit's history.">Transfer to another unit</button>
         </div>
 
         <div class="panel">
@@ -1881,7 +1909,7 @@
       { sel: '', title: 'Welcome to Altira Property Manage', text: 'This one-minute tour shows you where everything is. You can skip it at any time and replay it later from the Tutorials tab.' },
       { sel: '#monthInput', title: 'Pick the month', text: 'Everything on screen is for the month shown here. Change it to look at a past month, or to record something for another month.' },
       { sel: '.nav-tabs', title: 'Your main areas', text: 'Properties & Units is where most daily work happens. e-Transfers lists deposits to review, Reports shows overdue rent, Parking lists who has a spot, and Time Clock tracks hours.' },
-      { sel: '#attnBox', title: 'Needs attention', text: 'This box lists what is waiting for you, such as e-Transfers to review and tenants who owe rent. Click a line to go straight there.' },
+      { sel: '#tab-today', title: 'Today', text: 'Start here each day. It lists what is waiting for you, such as e-Transfers to review and tenants who owe rent, and a month-end checklist for every property. Click a line to go straight there.' },
       { sel: '#topTenantSearch', title: 'Search anything', text: 'Type a name, unit, amount, plate or email. Results are grouped by type, and clicking one opens the right screen.' },
       { sel: '#buildingsGrid', title: 'Your properties', text: 'Click a property to see its units. A red amount means someone there owes rent.' },
       { sel: '#unitsGrid', title: 'Units and tenants', text: 'Each card is a unit. Click one to see its tenants below, where you can record payments and open a tenant\'s profile.' },
@@ -2509,7 +2537,7 @@
     function renderTutorialsTab() { tutRenderList(); }
 
     function switchTab(tabName) {
-      ['properties', 'building', 'directory', 'etransfer', 'reports', 'leases', 'maintenance', 'parking', 'inout', 'time', 'tutorials', 'chat'].forEach(function(t) {
+      ['today', 'properties', 'building', 'directory', 'etransfer', 'reports', 'leases', 'maintenance', 'parking', 'inout', 'time', 'tutorials', 'chat'].forEach(function(t) {
         document.getElementById('tab-' + t).classList.toggle('active', t === tabName);
         document.getElementById('pane-' + t).classList.toggle('hidden', t !== tabName);
       });
@@ -2911,12 +2939,14 @@
           if (g.kind === 'unit') return row('jumpToTenant(\'' + jsq(x.building) + '\', \'' + jsq(x.unitId) + '\', \'\')', 'Unit ' + escapeHtml(x.unitNumber), escapeHtml(x.building), '');
           if (g.kind === 'payment') {
             return row('openSearchTenant(\'' + jsq(x.tenantId) + '\')', escapeHtml(x.name) + ' ' + fmtMoney(x.amount),
-              escapeHtml(x.date || '') + ' &bull; ' + escapeHtml(x.method || x.type) + ' &bull; for ' + escapeHtml(x.month), '');
+              escapeHtml(x.date || '') + ' &bull; ' + escapeHtml(x.method || x.type) + ' &bull; for ' + escapeHtml(x.month), '<a class="tenant-link" style="font-size:12px;" onclick="event.stopPropagation(); fixFromSearch(\'' + jsq(x.paymentId) + '\')">Fix</a>');
           }
           if (g.kind === 'expense') {
             return row('jumpToExpense(\'' + jsq(x.month) + '\', \'' + jsq(x.building) + '\')', escapeHtml(x.category) + ' ' + fmtMoney(x.amount),
               escapeHtml(x.month) + ' &bull; ' + escapeHtml(x.building) + (x.notes ? ' &bull; ' + escapeHtml(x.notes) : ''), '');
           }
+          if (g.kind === 'sent') return row('jumpToTab(\'etransfer\')', escapeHtml(x.payee) + ' ' + fmtMoney(x.amount), escapeHtml(x.date || '') + (x.note ? ' &bull; ' + escapeHtml(x.note) : ''), '');
+          if (g.kind === 'bill') return row('jumpToTab(\'etransfer\')', escapeHtml(x.utility) + ' ' + fmtMoney(x.amount), escapeHtml(x.address) + (x.due ? ' &bull; due ' + escapeHtml(x.due) : ''), x.status ? '<span class="pill pill-doc">' + escapeHtml(x.status) + '</span>' : '');
           if (g.kind === 'etransfer') {
             return row('jumpToTab(\'etransfer\')', escapeHtml(x.sender || 'e-Transfer') + ' ' + fmtMoney(x.amount),
               escapeHtml(x.date || '') + (x.tenant ? ' &bull; ' + escapeHtml(x.tenant) : ''), x.status ? '<span class="pill pill-doc">' + escapeHtml(x.status) + '</span>' : '');
@@ -2932,6 +2962,20 @@
     function closeSearch() { document.getElementById('topSearchDropdown').classList.add('hidden'); }
     function openSearchTenant(id) { closeSearch(); openTenantProfile(id); }
     function jumpToTab(tab) { closeSearch(); switchTab(tab); }
+    function fixFromSearch(paymentId) {
+      closeSearch(); switchTab('reports');
+      var sec = document.getElementById('fixSec'); if (sec) sec.open = true;
+      fixKind = 'move-tenant'; fixPreselect = paymentId;
+      if (fixData) { fixStart('move-tenant'); } else { loadFixData(); }
+    }
+    var fixPreselect = '';
+    document.addEventListener('keydown', function(e) {
+      var t = e.target && e.target.tagName;
+      if ((e.key === '/' && t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+        var inp = document.getElementById('topTenantSearch');
+        if (inp && document.getElementById('topSearchBar') && !document.getElementById('topSearchBar').classList.contains('hidden')) { e.preventDefault(); inp.focus(); inp.select(); }
+      }
+    });
     function jumpToExpense(month, bldg) {
       closeSearch();
       if (month) document.getElementById('monthInput').value = month;
@@ -3077,9 +3121,61 @@
       return out.sort(function(a, b) { return a.left - b.left; });
     }
 
-    // "Needs attention": what is waiting for you, at the top of the Properties tab. Each line opens the right screen.
+    // "Needs attention": what is waiting for you, at the top of the Today tab. Each line opens the right screen.
     // The lists in Needs attention start closed. If you open one it stays open when the screen refreshes.
     var attnOpen = { owing: false, stmt: false };
+    // ---- Today: month-end checklist, one row per property ----
+    function renderToday() {
+      var out = document.getElementById('chkOut');
+      if (!out || !adminData) return;
+      var month = adminData.billingMonth || getCurrentYearMonth();
+      document.getElementById('chkMonth').textContent = 'for ' + monthLabelClient(month);
+      var dEl = document.getElementById('todayDate'); if (dEl) dEl.textContent = new Date().toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
+      var info = (dirData && dirData.buildingInfo) || {};
+      var unitMap = {}; (adminData.units || []).forEach(function(u) { unitMap[u.unitId] = u; });
+      var pubs = {}; (adminData.published || []).forEach(function(p) { if (p.month === month) pubs[p.property] = p; });
+      var owing = {}, owingN = {};
+      var notDue = month > getCurrentYearMonth();
+      (adminData.tenants || []).forEach(function(t) {
+        if (t.status === 'Past' && !t.movedOutOwing) return;
+        if (t.status === 'Sublease' || t.upcoming) return;
+        var amt = (t.balance || 0) + (t.carriedIn || 0); if (amt <= 0.004) return;
+        var b = (unitMap[t.unitId] || {}).building; if (!b) return;
+        owing[b] = (owing[b] || 0) + amt; owingN[b] = (owingN[b] || 0) + 1;
+      });
+      var hUnits = {}; ((hydroData && hydroData.units) || []).forEach(function(u) { hUnits[u.id] = u.property; });
+      var billsBy = {}, billsLoose = 0;
+      ((hydroData && hydroData.review) || []).forEach(function(r) { var p = r.property || hUnits[r.suggested] || ''; if (p) billsBy[p] = (billsBy[p] || 0) + 1; else billsLoose++; });
+      var etLoose = (etData && etData.review) ? etData.review.length : 0;
+      var ok = function(t) { return '<span style="color:#166534;">&#10003; ' + t + '</span>'; };
+      var warn = function(t) { return '<span style="color:#92400e; font-weight:600;">' + t + '</span>'; };
+      var bad = function(t) { return '<span style="color:var(--danger); font-weight:600;">' + t + '</span>'; };
+      var y = parseInt(month.slice(0, 4), 10), mi = parseInt(month.slice(5, 7), 10) - 1;
+      var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var done = 0, rows = ((adminData.buildings || []).map(function(b) { return b.building; })).sort().map(function(name) {
+        var rent = notDue ? '<span style="color:var(--muted);">not due yet</span>' : (owing[name] ? warn(owingN[name] + ' owe ' + fmtMoney(owing[name])) : ok('all in'));
+        var bills = billsBy[name] ? warn(billsBy[name] + ' waiting') : ok('none waiting');
+        var pub = pubs[name], day = parseInt((info[name] || {}).statementDueDay, 10), stmt, stmtOk = !!pub;
+        if (pub) stmt = ok('published ' + escapeHtml(pub.publishedDate || ''));
+        else if (day >= 1 && day <= 31) {
+          var due = statementEffectiveDue(y, mi, day), left = Math.round((due - today) / 86400000), lbl = due.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+          stmt = left < 0 ? bad('late, was due ' + lbl) : left === 0 ? warn('due today') : warn('due ' + lbl);
+        } else stmt = '<span style="color:var(--muted);">not published</span>';
+        var pay = ((ownerPayRows || []).filter(function(r) { return r.property === name && r.month === month && (r.status === 'ok' || r.status === 'over' || r.status === 'under'); }))[0], paid, paidOk = false;
+        if (pay && pay.status === 'ok') { paid = ok('sent ' + fmtMoney(pay.amount)); paidOk = true; }
+        else if (pay) paid = bad('sent ' + fmtMoney(pay.amount) + ', expected ' + fmtMoney(pay.expected));
+        else paid = pub ? warn('not sent yet') : '<span style="color:var(--muted);">after the statement</span>';
+        var finished = !notDue && !owing[name] && !billsBy[name] && stmtOk && paidOk; if (finished) done++;
+        return '<tr><td><a class="tenant-link" onclick="jumpToExpense(\'' + escapeJs(month) + '\', \'' + escapeJs(name) + '\')">' + escapeHtml(name) + '</a></td><td>' + rent + '</td><td>' + bills + '</td><td>' + stmt + '</td><td>' + paid + '</td><td>' + (finished ? '<strong style="color:#166534;">&#10003; done</strong>' : '') + '</td></tr>';
+      });
+      var total = rows.length;
+      document.getElementById('chkProgress').innerHTML = total ? (done === total ? ok('all ' + total + ' done') : done + ' of ' + total + ' done') : '';
+      var loose = (billsLoose ? '<div style="color:#92400e; font-size:12px; margin-bottom:6px;">&#9888; ' + billsLoose + ' utility bill' + (billsLoose === 1 ? '' : 's') + ' not tied to a property yet.</div>' : '') +
+        (etLoose ? '<div style="color:#92400e; font-size:12px; margin-bottom:6px;">&#9888; ' + etLoose + ' e-Transfer' + (etLoose === 1 ? '' : 's') + ' waiting for review. Rent may still be missing until they are applied.</div>' : '');
+      out.innerHTML = loose + (total ? '<table><thead><tr><th>Property</th><th>Rent in</th><th>Bills reviewed</th><th>Statement</th><th>Owner paid</th><th></th></tr></thead><tbody>' + rows.join('') + '</tbody></table>' : '<div style="color:var(--muted);">No properties yet.</div>');
+    }
+
+
 
     function renderAttention() {
       var box = document.getElementById('attnBox');
@@ -3089,6 +3185,18 @@
       if (review) {
         rows.push('<div class="attn-row"><span class="attn-n">' + review + '</span><span>e-Transfer' + (review === 1 ? '' : 's') +
           ' waiting for review &mdash; <a class="tenant-link" onclick="switchTab(\'etransfer\')">open e-Transfers</a></span></div>');
+      }
+      var billsWaiting = (hydroData && hydroData.review) ? hydroData.review.length : 0;
+      if (billsWaiting) {
+        rows.push('<div class="attn-row"><span class="attn-n">' + billsWaiting + '</span><span>utility bill' + (billsWaiting === 1 ? '' : 's') +
+          ' waiting for review &mdash; <a class="tenant-link" onclick="switchTab(\'etransfer\')">open e-Transfers</a></span></div>');
+      }
+      var payWho = (ownerPayRows || []).filter(function(r) { return r.status === 'who'; }).length;
+      var paySvc = (ownerPayRows || []).filter(function(r) { return r.status === 'service' && !r.expenseId; }).length;
+      if (payWho || paySvc) {
+        rows.push('<div class="attn-row"><span class="attn-n">' + (payWho + paySvc) + '</span><span>payment' + ((payWho + paySvc) === 1 ? '' : 's') + ' sent: ' +
+          (payWho ? payWho + ' to someone the app does not know' : '') + (payWho && paySvc ? ' and ' : '') + (paySvc ? paySvc + ' to a service company not yet on a statement' : '') +
+          ' &mdash; <a class="tenant-link" onclick="switchTab(\'etransfer\')">open e-Transfers</a></span></div>');
       }
       var month = adminData.billingMonth || '';
       if (month && month <= getCurrentYearMonth()) {
@@ -3131,6 +3239,7 @@
       }
       box.classList.remove('hidden');
       box.innerHTML = '<h3>Needs attention</h3>' + (rows.length ? rows.join('') : '<div class="attn-ok">&#10003; All caught up. Nothing is waiting for you.</div>');
+      renderToday();
     }
 
     function renderBuildingsGrid() {
@@ -4870,6 +4979,9 @@
         return '<span style="font-weight:600; color:#92400e; background:#fef3c7; padding:2px 8px; border-radius:6px;">Cannot tell which property</span>';
       };
       ownerPayRows = rows;
+      var needN = rows.filter(function(r) { return r.status === 'who' || (r.status === 'service' && !r.expenseId) || r.status === 'over' || r.status === 'under'; }).length;
+      var al = document.getElementById('ownerPayAlert'); if (al) al.innerHTML = needN ? '<span style="color:#92400e;">&mdash; ' + needN + ' need' + (needN === 1 ? 's' : '') + ' a look</span>' : '';
+      try { renderAttention(); } catch (e) {}
       document.getElementById('ownerPayList').innerHTML = '<table><thead><tr><th>Sent</th><th>Paid to</th><th>Amount sent</th><th>Property</th><th>Statement payable</th><th>Result</th></tr></thead><tbody>' +
         rows.map(function(r) {
           return '<tr><td>' + escapeHtml(r.sentDate || (r.received || '').slice(0, 10)) + '</td><td>' + escapeHtml(r.payee) + '</td><td><strong>' + fmtMoney(r.amount) + '</strong></td>' +
@@ -5011,12 +5123,12 @@
       }
       var t = ((etData && etData.tenants) || []).filter(function(x) { return x.id === sel.value; })[0];
       if (t && t.upcoming) {
-        // Future move-in: record the whole amount as a last-month deposit held for the move-in month.
+        // Future move-in: record the whole amount as last month's rent collected for the move-in month.
         a.value = '0';
         var mEl = document.getElementById('etM_' + logId), dEl = document.getElementById('etD_' + logId);
         if (mEl) mEl.value = t.moveIn.slice(0, 7);
         if (dEl) dEl.value = Number(r.amount).toFixed(2);
-        hint.textContent = '(Moves in ' + t.moveIn + '. The whole amount is recorded as a last-month deposit held for that tenant. Nothing is added to this month\'s rent.)';
+        hint.textContent = '(Moves in ' + t.moveIn + '. The whole amount is recorded as last month\'s rent collected for that tenant. Nothing is added to this month\'s rent.)';
         return;
       }
       if (!t || !(t.due > 0)) { a.value = '0'; hint.textContent = ''; return; }
@@ -5462,14 +5574,14 @@
 
       var rate = c.depositRate || 0;
       document.getElementById('depositNote').textContent = rate
-        ? 'Interest is an estimate: deposit x ' + rate + '% x years since move-in.'
+        ? 'Interest is an estimate: last month\'s rent x ' + rate + '% x years since move-in.'
         : 'Set the DEPOSIT_INTEREST_RATE script property (yearly %) to show an interest estimate.';
       var deps = depositRows();
       document.getElementById('depositBody').innerHTML = deps.map(function(d) {
         return '<tr><td>' + escapeHtml(d.name) + '</td><td>' + escapeHtml(d.building) + ' / ' + escapeHtml(d.unit) + '</td>' +
           '<td>' + escapeHtml(d.status) + '</td><td>' + escapeHtml(d.moveIn) + '</td><td class="num">' + fmtMoney(d.deposit) + '</td>' +
           '<td class="num">' + (rate && d.interest !== null ? fmtMoney(d.interest) : '-') + '</td></tr>';
-      }).join('') + (deps.length ? '<tr><td colspan="4"><strong>Total held</strong></td><td class="num"><strong>' + fmtMoney(deps.reduce(function(s, d) { return s + d.deposit; }, 0)) + '</strong></td><td></td></tr>' : '<tr><td colspan="6" style="color:var(--muted);">No deposits recorded.</td></tr>');
+      }).join('') + (deps.length ? '<tr><td colspan="4"><strong>Total collected</strong></td><td class="num"><strong>' + fmtMoney(deps.reduce(function(s, d) { return s + d.deposit; }, 0)) + '</strong></td><td></td></tr>' : '<tr><td colspan="6" style="color:var(--muted);">No deposits recorded.</td></tr>');
 
       document.getElementById('activityBody').innerHTML = (opsData.activity || []).map(function(a) {
         return '<tr><td>' + escapeHtml(a.time) + '</td><td>' + escapeHtml(a.user) + '</td><td>' + escapeHtml(a.action) + '</td><td style="color:var(--muted);">' + escapeHtml(a.detail) + '</td></tr>';
@@ -5522,7 +5634,118 @@
     function exportDepositsCsv() {
       var rows = [['Tenant', 'Building', 'Unit', 'Status', 'Move-in', 'Deposit', 'Interest estimate']];
       depositRows().forEach(function(d) { rows.push([d.name, d.building, d.unit, d.status, d.moveIn, d.deposit.toFixed(2), d.interest === null ? '' : d.interest.toFixed(2)]); });
-      downloadCsv('deposits-held.csv', rows);
+      downloadCsv('last-months-rent.csv', rows);
+    }
+
+    // ---- Fix a mistake ----
+    var fixData = null, fixKind = '';
+    function loadFixData() {
+      serverRun().withSuccessHandler(function(d) { fixData = d; renderFixHistory(); if (fixKind) fixStart(fixKind, true); })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not load.'); }).getFixData();
+    }
+    function fixPayOptions() {
+      return '<option value="">Choose the payment...</option>' + ((fixData && fixData.payments) || []).map(function(p) {
+        return '<option value="' + escapeAttr(p.paymentId) + '">' + escapeHtml((p.date || p.month) + ' - ' + fmtMoney(p.amount) + ' - ' + p.tenantName + ' (' + (p.unit || '') + ') - ' + p.month) + '</option>'; }).join('');
+    }
+    function fixTenantOptions(sel) {
+      return '<option value="">Choose the tenant...</option>' + ((fixData && fixData.tenants) || []).filter(function(t) { return /^(active|sublease)/i.test(t.status) || t.id === sel; }).map(function(t) {
+        return '<option value="' + escapeAttr(t.id) + '"' + (t.id === sel ? ' selected' : '') + '>' + escapeHtml(t.name + ' (' + (t.unit || 'no unit') + ')') + '</option>'; }).join('');
+    }
+    function fixStart(kind, keep) {
+      if (!fixData) { fixKind = kind; loadFixData(); return; }
+      fixKind = kind;
+      var f = document.getElementById('fixForm');
+      var prevPay = keep && document.getElementById('fixPay') ? document.getElementById('fixPay').value : '';
+      var titles = { 'move-tenant': 'Move a payment to the right tenant', 'move-month': 'Move a payment to another month', 'remove': 'Undo a payment', 'unit': 'Move a tenant to another unit (entered by mistake)', 'transfer': 'Tenant is moving to another unit' };
+      var html = '<div style="font-weight:700; margin-bottom:8px;">' + titles[kind] + '</div><div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">';
+      if (kind === 'transfer') {
+        var nm = new Date(); nm = new Date(nm.getFullYear(), nm.getMonth() + 1, 1);
+        var nmKey = nm.getFullYear() + '-' + ('0' + (nm.getMonth() + 1)).slice(-2);
+        html += '<select id="fixTenant" onchange="fixTransferFill()" style="min-width:240px;">' + fixTenantOptions(fixPreTenant) + '</select> <span>moves to</span> <select id="fixUnit" onchange="fixPreview()" style="min-width:240px;"><option value="">Choose the new unit...</option>' +
+          fixData.units.map(function(u) { return '<option value="' + escapeAttr(u.id) + '">' + escapeHtml(u.label) + '</option>'; }).join('') + '</select>' +
+          '</div><div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:8px;">' +
+          '<label>First month there <input id="fixMonth" type="month" value="' + nmKey + '" onchange="fixPreview()" /></label>' +
+          '<label>Rent $ <input id="fixRent" type="number" step="0.01" style="width:100px;" onchange="fixPreview()" /></label>' +
+          '<label><input id="fixPark" type="checkbox" onchange="fixPreview()" /> Parking</label> <label>fee $ <input id="fixParkFee" type="number" step="0.01" style="width:80px;" value="75" onchange="fixPreview()" /></label>' +
+          '<label>Last-month deposit $ <input id="fixDep" type="number" step="0.01" style="width:100px;" onchange="fixPreview()" /></label>' +
+          '<label><input id="fixFee" type="checkbox" onchange="fixPreview()" /> Charge a tenant finding fee</label>';
+        fixPreTenant = '';
+      } else if (kind === 'unit') {
+        html += '<select id="fixTenant" onchange="fixPreview()" style="min-width:240px;">' + fixTenantOptions('') + '</select> <span>should be in</span> <select id="fixUnit" onchange="fixPreview()" style="min-width:240px;"><option value="">Choose the unit...</option>' +
+          fixData.units.map(function(u) { return '<option value="' + escapeAttr(u.id) + '">' + escapeHtml(u.label) + '</option>'; }).join('') + '</select>';
+      } else {
+        html += '<select id="fixPay" onchange="fixPayChanged()" style="min-width:320px;">' + fixPayOptions() + '</select>';
+        if (kind === 'move-tenant') html += ' <span>should be</span> <select id="fixTenant" onchange="fixPreview()" style="min-width:240px;">' + fixTenantOptions('') + '</select>';
+        if (kind === 'move-month') html += ' <span>should be in</span> <input id="fixMonth" type="month" onchange="fixPreview()" />';
+      }
+      html += '</div><div id="fixPrev" style="margin-top:10px;"></div>';
+      f.innerHTML = html; f.classList.remove('hidden');
+      if (fixPreselect && document.getElementById('fixPay')) { document.getElementById('fixPay').value = fixPreselect; fixPreselect = ''; }
+      else if (prevPay) { document.getElementById('fixPay').value = prevPay; }
+    }
+    var fixPreTenant = '';
+    function fixTransferFill() {
+      var id = document.getElementById('fixTenant').value;
+      var t = ((fixData && fixData.tenants) || []).filter(function(x) { return x.id === id; })[0];
+      if (t) {
+        document.getElementById('fixRent').value = t.rent || '';
+        document.getElementById('fixPark').checked = !!t.hasParking;
+        document.getElementById('fixParkFee').value = t.parkingFee || 75;
+        document.getElementById('fixDep').value = t.deposit || 0;
+      }
+      fixPreview();
+    }
+    function fixFromTenant(tenantId) {
+      closeModal('tenantProfileModal'); switchTab('reports');
+      var sec = document.getElementById('fixSec'); if (sec) sec.open = true;
+      fixPreTenant = tenantId; fixKind = 'transfer';
+      var go = function() { fixStart('transfer'); fixTransferFill(); document.getElementById('fixForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      if (fixData) go(); else serverRun().withSuccessHandler(function(d) { fixData = d; renderFixHistory(); go(); }).getFixData();
+    }
+    function fixPayChanged() {
+      var id = document.getElementById('fixPay').value;
+      var p = ((fixData && fixData.payments) || []).filter(function(x) { return x.paymentId === id; })[0];
+      if (p && fixKind === 'move-month' && document.getElementById('fixMonth') && !document.getElementById('fixMonth').value) document.getElementById('fixMonth').value = p.month;
+      fixPreview();
+    }
+    function fixArgs() {
+      var g = function(i) { var e = document.getElementById(i); return e ? e.value : ''; };
+      if (fixKind === 'transfer') return { kind: 'transfer', a: g('fixTenant'), b: g('fixUnit'), c: JSON.stringify({ month: g('fixMonth'), rent: g('fixRent'), hasParking: document.getElementById('fixPark').checked, parkingFee: g('fixParkFee'), deposit: g('fixDep'), fee: document.getElementById('fixFee').checked }) };
+      if (fixKind === 'unit') return { kind: 'unit', a: g('fixTenant'), b: g('fixUnit'), c: '' };
+      if (fixKind === 'remove') return { kind: 'remove', a: g('fixPay'), b: '', c: '' };
+      if (fixKind === 'move-month') return { kind: 'move', a: g('fixPay'), b: '', c: g('fixMonth') };
+      return { kind: 'move', a: g('fixPay'), b: g('fixTenant'), c: '' };
+    }
+    function fixPreview() {
+      var a = fixArgs(), box = document.getElementById('fixPrev');
+      if (!a.a || ((fixKind === 'unit' || fixKind === 'transfer') && !a.b) || (fixKind === 'move-tenant' && !a.b) || (fixKind === 'move-month' && !a.c)) { box.innerHTML = ''; return; }
+      box.innerHTML = '<span style="color:var(--muted);">Checking...</span>';
+      serverRun().withSuccessHandler(function(p) {
+        var h = '';
+        if (p.errors.length) { box.innerHTML = '<div style="color:var(--danger);">' + p.errors.map(escapeHtml).join('<br>') + '</div>'; return; }
+        h += '<table><thead><tr><th></th><th>Before</th><th>After</th></tr></thead><tbody>' + p.lines.map(function(l) { return '<tr><td>' + escapeHtml(l.who) + '</td><td>' + escapeHtml(l.before) + '</td><td><strong>' + escapeHtml(l.after) + '</strong></td></tr>'; }).join('') + '</tbody></table>';
+        h += p.warnings.map(function(w) { return '<div style="color:#92400e; font-size:12px; margin-top:4px;">&#9888; ' + escapeHtml(w) + '</div>'; }).join('');
+        h += '<div style="margin-top:8px; display:flex; gap:8px;"><button class="btn-primary" onclick="fixConfirm()">Confirm</button><button class="btn-secondary" onclick="fixCancel()">Cancel</button></div>';
+        box.innerHTML = h;
+      }).withFailureHandler(function(err) { box.innerHTML = '<div style="color:var(--danger);">' + escapeHtml((err && err.message) || 'Could not check.') + '</div>'; }).previewFix(a.kind, a.a, a.b, a.c);
+    }
+    function fixCancel() { fixKind = ''; document.getElementById('fixForm').classList.add('hidden'); }
+    function fixConfirm() {
+      var a = fixArgs();
+      serverRun().withSuccessHandler(function(d) { fixData = d; fixKind = ''; document.getElementById('fixForm').classList.add('hidden'); renderFixHistory(); showToast('Fixed. You can undo it below.'); try { refreshCurrentView(); } catch (e) {} })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not fix it.'); }).applyFix(a.kind, a.a, a.b, a.c);
+    }
+    function renderFixHistory() {
+      var el = document.getElementById('fixHistory'); if (!el) return;
+      var hs = (fixData && fixData.history) || [];
+      if (!hs.length) { el.innerHTML = '<div style="color:var(--muted);">No fixes yet.</div>'; return; }
+      el.innerHTML = '<table><thead><tr><th>When</th><th>What was fixed</th><th>By</th><th></th></tr></thead><tbody>' + hs.map(function(x) {
+        return '<tr><td>' + escapeHtml((x.time || '').slice(0, 16).replace('T', ' ')) + '</td><td>' + escapeHtml(x.summary) + '</td><td>' + escapeHtml(x.by) + '</td><td>' +
+          (x.status === 'Done' ? '<button class="btn-secondary" onclick="fixUndo(\'' + escapeAttr(x.fixId) + '\')">Undo</button>' : '<span style="color:var(--muted); font-size:12px;">Undone</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
+    }
+    function fixUndo(id) {
+      serverRun().withSuccessHandler(function(d) { fixData = d; renderFixHistory(); showToast('Undone.'); try { refreshCurrentView(); } catch (e) {} })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not undo.'); }).undoFix(id);
     }
 
     // ---- Bank ledger ----
