@@ -1295,6 +1295,16 @@
     </div>
   </div>
 
+  <div id="refundModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-head"><h3>Money sent back to a tenant</h3><button class="btn-secondary" onclick="closeModal('refundModal')">Close</button></div>
+      <div id="refundInfo" style="margin-bottom:8px;"></div>
+      <div class="field"><label>Which tenant?</label><select id="refundTenant"></select></div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">This only marks this one payment as a refund. It stays off every owner&rsquo;s statement and does not change the tenant&rsquo;s rent or balance. You can undo it.</div>
+      <button class="btn-primary" onclick="saveTenantRefund()">Save as tenant refund</button>
+    </div>
+  </div>
+
   <div id="svcModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:460px;">
       <div class="modal-head"><h3>Add service payment to a statement</h3><button class="btn-secondary" onclick="closeModal('svcModal')">Close</button></div>
@@ -1410,7 +1420,7 @@
       <details class="rl-sec" open><summary>Search</summary><ul><li>The search box at the top (press / or Ctrl+K to jump to it) looks through tenants, units, payments, payments sent, utility bills, expenses, e-Transfers and contacts. A payment in the results has a Fix link that opens Fix a mistake with it selected.</li></ul></details>
       <details class="rl-sec" open><summary>Tenant moving to another unit</summary><ul><li>Open the tenant, then Transfer to another unit (or Reports, Fix a mistake, "Tenant is moving to another unit"). Choose the new unit and the first month there. The rent, parking and last-month deposit are filled in from the old unit and can be changed.</li><li>The old record stays in the old unit through the month before the move, with all its payment history, then becomes a past tenant. A new record starts in the new unit with the same name, phone, email, notes and guarantor. Tenants In/Out shows both the move out and the move in.</li><li>On the new unit's statement the tenant is listed as "(Transfer)" with no finding fee and no deposit collected. Tick "Charge a tenant finding fee" if you want the fee. The transfer can be undone until payments are recorded on the new record.</li></ul></details>
       <details class="rl-sec" open><summary>Fix a mistake</summary><ul><li>Reports tab, Fix a mistake: move a payment to the right tenant, move it to another month, undo it completely, or move a tenant to another unit.</li><li>Pick what to fix and the app shows each tenant before and after, plus warnings (an amount bigger than the rent, a statement already published, money moving between two owners). Nothing changes until you press Confirm.</li><li>Nothing is deleted: a fix adds a reversal and a new payment, keeps the payment day, and is saved under "Fixes made" with an Undo button. An e-Transfer payment that is moved also moves in the e-Transfer log and its advance months. A payment that came from an e-Transfer and is undone goes back to the e-Transfers tab as reverted.</li></ul></details>
-      <details class="rl-sec" open><summary>Payments sent (owners and service companies)</summary><ul><li>A payment counts as an owner payment only when the name matches an owner in the Owners sheet (the first name, or two words). Names in the Contractors sheet and the contractor columns of Building Info are service companies (Force Heating, plumbers, electricians...).</li><li>Anyone else shows "Who is this?". Click Owner or Service company once and the app remembers.</li><li>A service payment has an Add to statement button. It makes one Miscellaneous expense for that property and unit (read from the message, like 2417#B) with the message as the note. It goes in the month of the payment, or the month after when the payment was made after that property's statement due date (a weekend moves to Monday). A payment can be added only once.</li></ul></details>
+      <details class="rl-sec" open><summary>Payments sent (owners and service companies)</summary><ul><li>Tenant refund: if we sent money back to a tenant (for example an extra payment sent by mistake), click "Tenant refund" on that line and choose the tenant. It is marked on that one payment only. It stays off every owner's statement and does not change the tenant's rent or balance. Click Undo to take it back.</li><li>A payment counts as an owner payment only when the name matches an owner in the Owners sheet (the first name, or two words). Names in the Contractors sheet and the contractor columns of Building Info are service companies (Force Heating, plumbers, electricians...).</li><li>Anyone else shows "Who is this?". Click Owner or Service company once and the app remembers.</li><li>A service payment has an Add to statement button. It makes one Miscellaneous expense for that property and unit (read from the message, like 2417#B) with the message as the note. It goes in the month of the payment, or the month after when the payment was made after that property's statement due date (a weekend moves to Monday). A payment can be added only once.</li></ul></details>
       <details class="rl-sec" open><summary>Bank ledger</summary><ul><li>Reports tab, Bank ledger: choose a bank account and a month, then Show. Each property has its own account, except 2490 Clover, 2496 Clover and 361 Whitby, which share one.</li><li>The ledger starts with the $500 hold, adds every rent, back rent and other-income payment (with its date), and takes out the expenses, the management fee and the tenant finding fee. It uses the same figures as the statement.</li><li>Lines marked Altira (management fee, finding fee, and expenses marked paid to Altira) stay in the bank until you move them to Altira, so the ledger shows two expected balances: with and without Altira's share still in the account. Tick the box when you compare if you have already taken Altira's share out. Before the owner is paid, the bank should show the payable plus the hold. After the owner is paid, exactly the hold is left. The owner payment is taken from the bank email once it is read; until then the payable is shown as "not sent yet".</li><li>Type the real bank balance (before paying the owner) and press Compare. The app shows whether it matches and by how much it is off. The most likely causes of a difference: a payment not recorded, a bank fee not entered (add it as an expense), or a bill not entered.</li><li>The hold can be changed per account with the Bank_Hold column in Building Info; the Bank_Account column puts several properties in one account.</li></ul></details>
       <details class="rl-sec" open><summary>Year-end report</summary><ul><li>Operations tab, Year-end report: choose a property and a year, then Show, Download PDF or Download CSV. The table has one row per month: utilities (Hydro, Enbridge, Rogers, Water), expenses (bank fees, garbage removal, miscellaneous, management fee with HST), tenant finding fee, total rent and payable, then the year totals, Year Payable and the back rent table.</li><li>Every month uses the same figures as that month's statement. A month marked * was changed after its statement was published, so it differs from the published Net Payable. Back rent shows what was paid during the year and what was still outstanding at the end of the last month with activity.</li></ul></details>
       <details class="rl-sec" open><summary>Water bills (City of Ottawa email)</summary><ul><li>"Water Utility Bill" emails from the City of Ottawa (Wb-fe@ottawa.ca, or WATER_SENDERS) show the service address, account number, amount due and due date. The month follows the same statement-day rule as Hydro. Default search: from:ottawa.ca subject:"Water Utility Bill" newer_than:10d (WATER_QUERY).</li><li>The bill is usually for a whole house with no unit. The first bill of each account goes to the Utility bills box: choose one unit, or several (one bill for several units, for example 2419 A+B), and the account is remembered. Later bills are added automatically as category Water (City of Ottawa).</li><li>On the statement, a bill shared by several units shows as one merged Water cell, and the Unit Total column splits it evenly. In the editor, run testWaterReader to see what the app reads from the newest bill; nothing is saved.</li></ul></details>
@@ -4958,6 +4968,39 @@
       serverRun().withSuccessHandler(function(rows) { renderOwnerPay(rows || []); showToast('Saved. The app will remember this payee.'); })
         .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not save.'); }).setPayeeType(payee, type);
     }
+    var refundPayId = '';
+    function openTenantRefund(payId) {
+      var r = ownerPayRows.filter(function(x) { return x.payId === payId; })[0];
+      if (!r) return;
+      refundPayId = payId;
+      document.getElementById('refundInfo').innerHTML = '<strong>' + escapeHtml(r.payee) + '</strong> &mdash; ' + fmtMoney(r.amount) + ' sent ' + escapeHtml(r.sentDate || '');
+      var units = {}; (adminData.units || []).forEach(function(u) { units[u.unitId] = (u.unitNumber || '') + ' ' + (u.building || ''); });
+      var norm = function(s) { return String(s || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function(w) { return w.length >= 3; }); };
+      var pw = norm(r.payee);
+      var list = (adminData.tenants || []).filter(function(t) { return t.name; }).map(function(t) {
+        var tw = norm(t.name), hits = pw.filter(function(w) { return tw.indexOf(w) !== -1; }).length;
+        return { t: t, hits: hits };
+      });
+      list.sort(function(a, b) { return (b.hits - a.hits) || String(a.t.name).localeCompare(String(b.t.name)); });
+      document.getElementById('refundTenant').innerHTML = '<option value="">Choose a tenant...</option>' + list.map(function(x) {
+        return '<option value="' + escapeAttr(x.t.id) + '">' + escapeHtml(x.t.name) + (units[x.t.unitId] ? ' (' + escapeHtml(units[x.t.unitId].trim()) + ')' : '') + (x.t.status === 'Past' ? ' - past tenant' : '') + '</option>';
+      }).join('');
+      if (list.length && list[0].hits > 0 && (list.length < 2 || list[1].hits < list[0].hits)) document.getElementById('refundTenant').value = list[0].t.id;
+      document.getElementById('refundModal').classList.remove('hidden');
+    }
+    function saveTenantRefund() {
+      var sel = document.getElementById('refundTenant');
+      if (!sel.value) { showToast('Choose the tenant.'); return; }
+      serverRun().withSuccessHandler(function(rows) { closeModal('refundModal'); renderOwnerPay(rows || []); showToast('Saved as a tenant refund. It is not on any statement.'); })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not save.'); })
+        .markTenantRefund(refundPayId, sel.value, '');
+    }
+    function undoTenantRefund(payId) {
+      if (!confirm('Take this off "tenant refund"? It will be checked as a normal payment again.')) return;
+      serverRun().withSuccessHandler(function(rows) { renderOwnerPay(rows || []); showToast('Undone.'); })
+        .withFailureHandler(function(err) { showToast((err && err.message) || 'Could not undo.'); })
+        .unmarkTenantRefund(payId);
+    }
     var svcPayId = '';
     function openServiceExpense(payId) {
       var r = ownerPayRows.filter(function(x) { return x.payId === payId; })[0];
@@ -5001,10 +5044,11 @@
       panel.classList.remove('hidden');
       var payActions = function(r) {
         var q = escapeAttr(r.payee);
-        if (r.status === 'who') return '<div style="margin-top:4px; display:flex; gap:6px;"><button class="btn-secondary" onclick="setPayeeKind(\'' + q.replace(/'/g, '&#39;') + '\',\'owner\')">Owner</button><button class="btn-secondary" onclick="setPayeeKind(\'' + q.replace(/'/g, '&#39;') + '\',\'service\')">Service company</button></div>';
+        if (r.status === 'who') return '<div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-secondary" onclick="setPayeeKind(\'' + q.replace(/'/g, '&#39;') + '\',\'owner\')">Owner</button><button class="btn-secondary" onclick="setPayeeKind(\'' + q.replace(/'/g, '&#39;') + '\',\'service\')">Service company</button><button class="btn-secondary" onclick="openTenantRefund(\'' + escapeAttr(r.payId) + '\')">Tenant refund</button></div>';
+        if (r.status === 'refund') return '<div style="color:#166534; font-size:12px; margin-top:3px;">Sent back to ' + escapeHtml(r.refundTo || 'the tenant') + '. Not on any statement. <a href="#" onclick="undoTenantRefund(\'' + escapeAttr(r.payId) + '\'); return false;">Undo</a></div>';
         if (r.status === 'service') {
           if (r.expenseId) return '<div style="color:#166534; font-size:12px; margin-top:3px;">&#10004; On a statement</div>';
-          return '<div style="margin-top:4px;"><button class="btn-secondary" onclick="openServiceExpense(\'' + escapeAttr(r.payId) + '\')">Add to statement</button></div>';
+          return '<div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-secondary" onclick="openServiceExpense(\'' + escapeAttr(r.payId) + '\')">Add to statement</button><button class="btn-secondary" onclick="openTenantRefund(\'' + escapeAttr(r.payId) + '\')">Tenant refund</button></div>';
         }
         return '';
       };
@@ -5013,6 +5057,7 @@
         if (r.status === 'over') return '<span style="font-weight:700; color:#991b1b; background:#fee2e2; padding:2px 8px; border-radius:6px;">Sent ' + fmtMoney(Math.abs(r.diff)) + ' TOO MUCH</span>';
         if (r.status === 'under') return '<span style="font-weight:700; color:#991b1b; background:#fee2e2; padding:2px 8px; border-radius:6px;">Sent ' + fmtMoney(Math.abs(r.diff)) + ' TOO LITTLE</span>';
         if (r.status === 'nostatement') return '<span style="font-weight:600; color:#92400e; background:#fef3c7; padding:2px 8px; border-radius:6px;">No published statement' + (r.month ? ' for ' + escapeHtml(monthWord(r.month)) : '') + '</span>';
+        if (r.status === 'refund') return '<span style="font-weight:600; color:#166534; background:#dcfce7; padding:2px 8px; border-radius:6px;">Tenant refund</span>';
         if (r.status === 'service') return '<span style="font-weight:600; color:#1e40af; background:#dbeafe; padding:2px 8px; border-radius:6px;">Service payment</span>';
         if (r.status === 'who') return '<span style="font-weight:600; color:#92400e; background:#fef3c7; padding:2px 8px; border-radius:6px;">Who is this?</span>';
         return '<span style="font-weight:600; color:#92400e; background:#fef3c7; padding:2px 8px; border-radius:6px;">Cannot tell which property</span>';
