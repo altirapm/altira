@@ -127,6 +127,19 @@
     .legal-note { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.5; }
     .fix-card { text-align:left; padding:10px 12px; line-height:1.4; }
     .fix-card span { font-size:12px; font-weight:400; color:var(--muted); }
+    .cal-chip { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; cursor:pointer; display:inline-flex; gap:5px; align-items:center; }
+    .cal-chip input { width:auto; margin:0; }
+    .cal-statement { background:#dbeafe; color:#1e40af; } .cal-bill { background:#ffedd5; color:#9a3412; }
+    .cal-maint { background:#dcfce7; color:#166534; } .cal-tenant { background:#e5e7eb; color:#374151; }
+    .cal-table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    .cal-table th { font-size:12px; color:var(--muted); text-align:center; padding:4px 0; }
+    .cal-table td { vertical-align:top; height:96px; padding:3px; border:1px solid var(--border); background:#fff; }
+    .cal-table td.cal-off { background:#f8fafc; }
+    .cal-table td.cal-today { box-shadow:inset 0 0 0 2px #16294d; }
+    .cal-n { font-size:12px; font-weight:700; color:#16294d; margin-bottom:2px; }
+    .cal-ev { font-size:11px; line-height:1.25; padding:2px 5px; border-radius:4px; margin-bottom:2px; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+    .cal-ev.cal-done { text-decoration:line-through; opacity:.7; }
+    .cal-more { font-size:11px; color:var(--muted); cursor:pointer; text-decoration:underline; }
     .rep-sec > summary { cursor:pointer; font-weight:700; font-size:16px; color:#16294d; padding:2px 0; }
     .rep-sec[open] > summary { margin-bottom:10px; }
     .rl-sec { border:1px solid var(--border, #e2e8f0); border-radius:8px; margin-bottom:8px; padding:0 12px; }
@@ -714,7 +727,7 @@
     <div class="container">
       <div id="adminView" class="hidden">
         <div class="nav-tabs">
-          <button id="tab-today" class="tab-btn active" onclick="switchTab('today')">Today</button>
+          <button id="tab-today" class="tab-btn active" onclick="switchTab('today')">Home</button>
           <button id="tab-properties" class="tab-btn" onclick="switchTab('properties')">Properties &amp; Units</button>
           <button id="tab-building" class="tab-btn" onclick="switchTab('building')">Building Info</button>
           <button id="tab-directory" class="tab-btn" onclick="switchTab('directory')">Owners and Contractors</button>
@@ -732,13 +745,29 @@
         <div id="kpiRow" class="kpi-grid"></div>
 
         <div id="pane-today">
-          <div class="section-head"><h2>Today <span id="todayDate" style="font-weight:400; color:var(--muted); font-size:14px;"></span></h2></div>
+          <div class="section-head"><h2>Home <span id="todayDate" style="font-weight:400; color:var(--muted); font-size:14px;"></span></h2></div>
           <div id="attnBox" class="panel attn hidden"></div>
-          <div class="panel">
-            <h3>Month-end checklist <span id="chkMonth" style="font-weight:400; color:var(--muted); font-size:13px;"></span> <span id="chkProgress" style="font-weight:400; font-size:13px;"></span></h3>
+          <details class="panel rep-sec" id="calPanel" ontoggle="if (this.open) loadCalendar();">
+            <summary>Calendar <span id="calTitle" style="font-weight:400; color:var(--muted); font-size:13px;"></span></summary>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+              <button class="btn-secondary" onclick="calMove(-1)">&larr;</button>
+              <button class="btn-secondary" onclick="calMove(0)">This month</button>
+              <button class="btn-secondary" onclick="calMove(1)">&rarr;</button>
+              <span style="flex:1;"></span>
+              <label class="cal-chip cal-statement"><input type="checkbox" checked onchange="calFilter('statement', this.checked)"> Statements</label>
+              <label class="cal-chip cal-bill"><input type="checkbox" checked onchange="calFilter('bill', this.checked)"> Bills</label>
+              <label class="cal-chip cal-maint"><input type="checkbox" checked onchange="calFilter('maint', this.checked)"> Maintenance</label>
+              <label class="cal-chip cal-tenant"><input type="checkbox" checked onchange="calFilter('tenant', this.checked)"> Tenants &amp; leases</label>
+            </div>
+            <div id="calGrid"></div>
+            <div style="font-size:12px; color:var(--muted); margin-top:6px;">Click an item to open the right screen. Maintenance shows the repeating tasks from the Maintenance tab. Rent due days and waiting payments are not shown here.</div>
+          </details>
+
+          <details class="panel rep-sec" id="chkPanel">
+            <summary>Month-end checklist <span id="chkMonth" style="font-weight:400; color:var(--muted); font-size:13px;"></span> <span id="chkProgress" style="font-weight:400; font-size:13px;"></span></summary>
             <div id="chkOut" style="overflow-x:auto;"></div>
             <div style="font-size:12px; color:var(--muted); margin-top:6px;">Uses the month in the month box at the top. Click a property to open its statement. The owner is "paid" once the payment email has been read and matches the published statement.</div>
-          </div>
+          </details>
         </div>
 
         <div id="pane-properties" class="hidden">
@@ -3151,6 +3180,57 @@
     // "Needs attention": what is waiting for you, at the top of the Today tab. Each line opens the right screen.
     // The lists in Needs attention start closed. If you open one it stays open when the screen refreshes.
     var attnOpen = { owing: false, stmt: false };
+
+    // ---- Home: calendar ----
+    var calMonth = '', calEvents = [], calOff = {}, calOpenDay = {}, calCache = {};
+    function loadCalendar(force) {
+      if (!calMonth) calMonth = getCurrentYearMonth();
+      var m = calMonth;
+      if (!force && calCache[m]) { calEvents = calCache[m]; renderCalendar(); return; }
+      document.getElementById('calGrid').innerHTML = '<div style="color:var(--muted); padding:8px;">Loading...</div>';
+      serverRun()
+        .withSuccessHandler(function(res) { calCache[m] = (res && res.events) || []; if (m === calMonth) { calEvents = calCache[m]; renderCalendar(); } })
+        .withFailureHandler(function(err) { document.getElementById('calGrid').innerHTML = '<div style="color:var(--muted); padding:8px;">Could not load: ' + escapeHtml((err && err.message) || err) + '</div>'; })
+        .getCalendar(m);
+    }
+    function calMove(dir) {
+      calMonth = dir === 0 ? getCurrentYearMonth() : nextMonthKey(calMonth || getCurrentYearMonth(), dir);
+      loadCalendar();
+    }
+    function calFilter(type, on) { calOff[type] = !on; renderCalendar(); }
+    function calGo(i) {
+      var e = calEvents[i]; if (!e) return;
+      if (e.type === 'statement' && e.building) { jumpToExpense(calMonth, e.building); return; }
+      var tab = e.type === 'bill' ? 'etransfer' : e.type === 'maint' ? 'maintenance' : (/Lease/.test(e.detail) ? 'leases' : 'inout');
+      switchTab(tab);
+    }
+    function calDayToggle(d) { calOpenDay[d] = !calOpenDay[d]; renderCalendar(); }
+    function renderCalendar() {
+      var g = document.getElementById('calGrid'); if (!g) return;
+      var m = calMonth || getCurrentYearMonth();
+      document.getElementById('calTitle').textContent = monthWord(m);
+      var y = parseInt(m.slice(0, 4), 10), mo = parseInt(m.slice(5, 7), 10) - 1;
+      var first = new Date(y, mo, 1), days = new Date(y, mo + 1, 0).getDate(), lead = first.getDay();
+      var byDay = {};
+      calEvents.forEach(function(e, i) { if (calOff[e.type]) return; (byDay[e.date] = byDay[e.date] || []).push({ e: e, i: i }); });
+      var now = new Date(), todayKey = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+      var h = '<table class="cal-table"><thead><tr>' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function(x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
+      var cells = Math.ceil((lead + days) / 7) * 7;
+      for (var k = 0; k < cells; k++) {
+        if (k % 7 === 0) h += '<tr>';
+        var dn = k - lead + 1;
+        if (dn < 1 || dn > days) { h += '<td class="cal-off"></td>'; }
+        else {
+          var key = m + '-' + ('0' + dn).slice(-2), list = byDay[key] || [], open = !!calOpenDay[key], shown = open ? list : list.slice(0, 3);
+          h += '<td' + (key === todayKey ? ' class="cal-today"' : '') + '><div class="cal-n">' + dn + '</div>' + shown.map(function(x) {
+            return '<span class="cal-ev cal-' + x.e.type + (x.e.done ? ' cal-done' : '') + '" title="' + escapeHtml(x.e.detail + ': ' + x.e.title) + '" onclick="calGo(' + x.i + ')">' + escapeHtml(x.e.title) + '</span>';
+          }).join('') + (list.length > 3 ? '<span class="cal-more" onclick="calDayToggle(\'' + key + '\')">' + (open ? 'show less' : '+' + (list.length - 3) + ' more') + '</span>' : '') + '</td>';
+        }
+        if (k % 7 === 6) h += '</tr>';
+      }
+      g.innerHTML = h + '</tbody></table>';
+    }
+
     // ---- Today: month-end checklist, one row per property ----
     function renderToday() {
       var out = document.getElementById('chkOut');
